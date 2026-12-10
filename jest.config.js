@@ -5,6 +5,7 @@ const jestConfig = {
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/$1",
   },
+  transformIgnorePatterns: ["/node_modules/(?!css-what/)"],
   transform: {
     "^.+\\.tsx?$": [
       "ts-jest",
@@ -14,6 +15,16 @@ const jestConfig = {
           moduleResolution: "node",
           rootDir: ".",
           ignoreDeprecations: "6.0",
+        },
+      },
+    ],
+    "/node_modules/css-what/.+\\.js$": [
+      "ts-jest",
+      {
+        tsconfig: {
+          allowJs: true,
+          module: "commonjs",
+          moduleResolution: "node",
         },
       },
     ],
