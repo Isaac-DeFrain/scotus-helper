@@ -84,7 +84,7 @@ The chat page shows a collapsible **History** panel on the left (overlay drawer 
 | -------- | ----------- |
 | `GET /api/analytics/queries` | Paginated exchange list (`userId`, `limit`, `offset`, optional time bounds) |
 | `GET /api/analytics/queries/[id]` | Full exchange detail, including step costs and outputs |
-| `GET /api/analytics/queries/[id]/trace` | LangSmith trace tree plus per-step run URLs (requires `LANGSMITH_API_KEY`) |
+| `GET /api/analytics/queries/[id]/trace` | LangSmith trace tree plus per-step run URLs (requires `LANGSMITH_API_KEY` and `LANGSMITH_PROJECT_ID`) |
 | `GET /api/analytics/summary` | Aggregate cost/duration stats for the scoped user |
 
 `POST /api/chat` accepts `{ "query": "...", "userId": "..." }`.

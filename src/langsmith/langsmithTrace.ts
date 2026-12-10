@@ -11,18 +11,40 @@
  * 3. `buildStepRunUrls` walks descendants and links each pipeline step to its
  *    LangSmith UI URL (via metadata written by {@link langsmithCallOptions}).
  *
- * Requires `LANGSMITH_API_KEY`. When the key is missing or the trace cannot be
- * loaded, callers receive `null` trace data and a human-readable reason.
+ * Requires `LANGSMITH_API_KEY` and `LANGSMITH_PROJECT_ID`. When either is missing
+ * or the trace cannot be loaded, callers receive `null` trace data and a human-readable reason.
  */
 
 import { Client } from "langsmith/client";
-import type { Run } from "langsmith/schemas";
+import type { Run, RunSelectField } from "langsmith/resources/runs/runs";
 
 import type { LangSmithTraceResult, TraceRunNode } from "../chat/analytics";
 import type { QueryStep } from "../queryCost";
 
 /** Re-exported for API routes and UI components that consume trace payloads. */
 export type { LangSmithTraceResult, TraceRunNode };
+
+/** v2 runs are flat; we attach nested `child_runs` after `traces.listRuns`. */
+export type RunWithChildren = Run & { child_runs?: RunWithChildren[] };
+
+const TRACE_RUN_SELECTS: RunSelectField[] = [
+  "ID",
+  "NAME",
+  "RUN_TYPE",
+  "STATUS",
+  "START_TIME",
+  "END_TIME",
+  "TRACE_ID",
+  "PROJECT_ID",
+  "PARENT_RUN_IDS",
+  "EXTRA",
+  "INPUTS",
+  "OUTPUTS",
+  "TOTAL_TOKENS",
+  "PROMPT_TOKENS",
+  "COMPLETION_TOKENS",
+  "ERROR",
+];
 
 /** Pipeline steps that may appear as LangSmith child runs under a chat trace. */
 const QUERY_STEPS: QueryStep[] = [
@@ -36,6 +58,59 @@ const QUERY_STEPS: QueryStep[] = [
 
 function isQueryStep(value: string): value is QueryStep {
   return QUERY_STEPS.includes(value as QueryStep);
+}
+
+function unavailable(reason: string): LangSmithTraceResult {
+  return {
+    trace: null,
+    traceUrl: null,
+    stepRunUrls: {},
+    unavailableReason: reason,
+  };
+}
+
+function langSmithProjectId(): string | null {
+  const projectId = process.env.LANGSMITH_PROJECT_ID?.trim();
+  return projectId || null;
+}
+
+/**
+ * Groups flat v2 trace runs into a nested tree keyed by `parent_run_ids`.
+ *
+ * The immediate parent is the last entry in `parent_run_ids` (root-first order).
+ */
+export function buildRunTree(
+  flatRuns: Run[],
+  rootId: string,
+): RunWithChildren | null {
+  const byId = new Map<string, RunWithChildren>();
+  for (const run of flatRuns) {
+    if (!run.id) continue;
+    byId.set(run.id, { ...run, child_runs: [] });
+  }
+
+  const byParent = new Map<string, RunWithChildren[]>();
+  for (const run of byId.values()) {
+    const ancestors = run.parent_run_ids ?? [];
+    if (ancestors.length === 0) continue;
+    const parentId = ancestors[ancestors.length - 1]!;
+    const siblings = byParent.get(parentId) ?? [];
+    siblings.push(run);
+    byParent.set(parentId, siblings);
+  }
+
+  const root = byId.get(rootId);
+  if (!root) return null;
+
+  const attachChildren = (node: RunWithChildren) => {
+    node.child_runs = byParent.get(node.id!) ?? [];
+    for (const child of node.child_runs) {
+      attachChildren(child);
+    }
+  };
+  attachChildren(root);
+
+  return root;
 }
 
 /**
@@ -67,12 +142,12 @@ function runLatencyMs(run: Run): number | null {
  * Child runs are included so the UI can expand the full pipeline hierarchy
  * (root chain → selector/sql/chat LLM runs, etc.).
  */
-function runToNode(run: Run): TraceRunNode {
+function runToNode(run: RunWithChildren): TraceRunNode {
   return {
-    id: run.id,
-    traceId: run.trace_id ?? run.id,
-    name: run.name,
-    runType: run.run_type,
+    id: run.id ?? "",
+    traceId: run.trace_id ?? run.id ?? "",
+    name: run.name ?? "",
+    runType: run.run_type ?? "unknown",
     status: run.status ?? "unknown",
     startTime: formatRunTime(run.start_time),
     endTime: formatRunTime(run.end_time),
@@ -103,16 +178,41 @@ export function stepFromRun(run: Run): QueryStep | null {
     if (typeof step === "string" && isQueryStep(step)) return step;
   }
 
-  if (isQueryStep(run.name)) return run.name;
+  const name = run.name;
+  if (name && isQueryStep(name)) return name;
   return null;
 }
 
 /** Depth-first walk over a run tree, visiting every node including the root. */
-function walkRuns(run: Run, visitor: (run: Run) => void): void {
+function walkRuns(
+  run: RunWithChildren,
+  visitor: (run: RunWithChildren) => void,
+): void {
   visitor(run);
   for (const child of run.child_runs ?? []) {
     walkRuns(child, visitor);
   }
+}
+
+function rfc3339StartTime(value: Run["start_time"]): string | undefined {
+  if (value == null) return undefined;
+  if (typeof value === "string") return value;
+  return new Date(value).toISOString();
+}
+
+async function runUiUrl(
+  client: Client,
+  run: Run,
+  projectId: string,
+  defaultTraceId: string,
+): Promise<string | null> {
+  if (!run.id) return null;
+  const response = await client.runs.getURL(run.id, {
+    project_id: projectId,
+    trace_id: run.trace_id ?? defaultTraceId,
+    start_time: rfc3339StartTime(run.start_time),
+  });
+  return response.url ?? null;
 }
 
 /**
@@ -124,9 +224,11 @@ function walkRuns(run: Run, visitor: (run: Run) => void): void {
  */
 async function buildStepRunUrls(
   client: Client,
-  root: Run,
+  root: RunWithChildren,
+  projectId: string,
+  traceId: string,
 ): Promise<Partial<Record<QueryStep, string[]>>> {
-  const runs: Run[] = [];
+  const runs: RunWithChildren[] = [];
   walkRuns(root, (run) => {
     if (run.id !== root.id) runs.push(run);
   });
@@ -137,9 +239,9 @@ async function buildStepRunUrls(
     if (!step) continue;
 
     try {
-      const url = await client.getRunUrl({ run });
+      const url = await runUiUrl(client, run, projectId, traceId);
+      if (!url) continue;
       const urls = stepRunUrls[step] ?? [];
-
       urls.push(url);
       stepRunUrls[step] = urls;
     } catch (error) {
@@ -165,33 +267,54 @@ export async function fetchLangSmithTrace(
   traceId: string,
 ): Promise<LangSmithTraceResult> {
   if (!process.env.LANGSMITH_API_KEY?.trim()) {
-    return {
-      trace: null,
-      traceUrl: null,
-      stepRunUrls: {},
-      unavailableReason: "LangSmith API key is not configured.",
-    };
+    return unavailable("LangSmith API key is not configured.");
+  }
+
+  const projectId = langSmithProjectId();
+  if (!projectId) {
+    return unavailable(
+      "LANGSMITH_PROJECT_ID is not configured (required for trace loading).",
+    );
   }
 
   try {
     const client = new Client();
-    const run = await client.readRun(traceId, { loadChildRuns: true });
-    const traceUrl = await client.getRunUrl({ run });
-    const stepRunUrls = await buildStepRunUrls(client, run);
+    const listResponse = await client.traces.listRuns(traceId, {
+      project_id: projectId,
+      selects: TRACE_RUN_SELECTS,
+    });
+
+    const flatRuns = [...(listResponse.items ?? [])];
+    const hasRoot = flatRuns.some((run) => run.id === traceId);
+    if (!hasRoot) {
+      const rootRun = await client.runs.retrieve(traceId, {
+        project_id: projectId,
+        selects: TRACE_RUN_SELECTS,
+      });
+      if (rootRun.id) flatRuns.push(rootRun);
+    }
+
+    const root = buildRunTree(flatRuns, traceId);
+    if (!root?.id) {
+      return unavailable("Trace could not be loaded from LangSmith.");
+    }
+
+    const traceUrl = await runUiUrl(client, root, projectId, traceId);
+    const stepRunUrls = await buildStepRunUrls(
+      client,
+      root,
+      projectId,
+      traceId,
+    );
 
     return {
-      trace: runToNode(run),
+      trace: runToNode(root),
       traceUrl,
       stepRunUrls,
       unavailableReason: null,
     };
   } catch (error) {
     console.error("Failed to fetch LangSmith trace:", error);
-    return {
-      trace: null,
-      traceUrl: null,
-      stepRunUrls: {},
-      unavailableReason: "Trace could not be loaded from LangSmith.",
-    };
+    return unavailable("Trace could not be loaded from LangSmith.");
   }
 }

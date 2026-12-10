@@ -22,7 +22,7 @@
     "cohere-ai": "^8.0.0",
     "dotenv": "^17.4.2",
     "kysely": "^0.28.17",
-    "langsmith": "^0.6.3",
+    "langsmith": "^0.14.6",
     "next": "^15.5.18",
     "openai": "^6.36.0",
     "pdf-parse": "^2.4.5",

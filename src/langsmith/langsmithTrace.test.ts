@@ -1,14 +1,35 @@
-import type { Run } from "langsmith/schemas";
+import type { Run } from "langsmith/resources/runs/runs";
 
-import { stepFromRun } from "./langsmithTrace";
+import { buildRunTree, stepFromRun } from "./langsmithTrace";
 
-function run(partial: Partial<Run> & Pick<Run, "id" | "name">): Run {
+function run(partial: Partial<Run> & { id: string }): Run {
   return {
-    run_type: "llm",
-    inputs: {},
     ...partial,
+    id: partial.id,
   };
 }
+
+describe("buildRunTree", () => {
+  it("nests runs by immediate parent from parent_run_ids", () => {
+    const root = run({ id: "root", parent_run_ids: [] });
+    const child = run({ id: "child", parent_run_ids: ["root"] });
+    const grandchild = run({
+      id: "grandchild",
+      parent_run_ids: ["root", "child"],
+    });
+
+    const tree = buildRunTree([root, child, grandchild], "root");
+    expect(tree?.id).toBe("root");
+    expect(tree?.child_runs?.map((r) => r.id)).toEqual(["child"]);
+    expect(tree?.child_runs?.[0]?.child_runs?.map((r) => r.id)).toEqual([
+      "grandchild",
+    ]);
+  });
+
+  it("returns null when the root id is missing from the flat list", () => {
+    expect(buildRunTree([run({ id: "other" })], "root")).toBeNull();
+  });
+});
 
 describe("stepFromRun", () => {
   it("reads the pipeline step from run metadata", () => {
