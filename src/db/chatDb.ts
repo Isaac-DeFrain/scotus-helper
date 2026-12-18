@@ -73,12 +73,24 @@ export interface ChatStepCostsTable {
 }
 
 /**
+ * Password-authenticated accounts (Credentials provider). OAuth users are JWT-only.
+ */
+export interface UsersTable {
+  id: string;
+  email: string;
+  password_hash: string;
+  name: string | null;
+  created_at: ColumnType<number, number | undefined, never>;
+}
+
+/**
  * Chat analytics database schema.
  */
 export interface ChatDatabase {
   chat_queries: ChatQueriesTable;
   chat_responses: ChatResponsesTable;
   chat_step_costs: ChatStepCostsTable;
+  users: UsersTable;
 }
 
 /**
@@ -117,6 +129,14 @@ export const CHAT_DDL = `
     output_tokens INTEGER,
     search_units  INTEGER,
     output        TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS users (
+    id            TEXT    PRIMARY KEY,
+    email         TEXT    NOT NULL COLLATE NOCASE UNIQUE,
+    password_hash TEXT    NOT NULL,
+    name          TEXT,
+    created_at    INTEGER NOT NULL DEFAULT (unixepoch())
   );
 `;
 
