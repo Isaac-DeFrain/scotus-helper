@@ -324,63 +324,6 @@
   line-height: 1.6;
 }
 
-.traceTree {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.traceRun {
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: var(--assistant);
-}
-
-.traceRunNested {
-  margin-left: 1rem;
-}
-
-.traceRunSummary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.375rem;
-  padding: 0.625rem 0.75rem;
-  cursor: pointer;
-  list-style: none;
-}
-
-.traceRunSummary::-webkit-details-marker {
-  display: none;
-}
-
-.traceRunName {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.traceRunMeta {
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-
-.traceRunStatus {
-  color: var(--error-text);
-}
-
-.traceRunBody {
-  padding: 0 0.75rem 0.75rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.traceRunError {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--error-text);
-}
-
 .traceBlock {
   border: 1px solid var(--border);
   border-radius: 0.375rem;

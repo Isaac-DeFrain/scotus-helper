@@ -1,7 +1,7 @@
 /**
  * Full breakdown view for a single persisted chat exchange (`/history/[id]`).
  *
- * Loads exchange metadata, step outputs, and an optional LangSmith trace tree
+ * Loads exchange metadata, step outputs, and optional LangSmith UI links
  * from the analytics API. Requests use the Auth.js session cookie so users
  * only see their own query history.
  */
@@ -14,7 +14,6 @@ import Link from "next/link";
 
 import { ChatMarkdown } from "../ChatMarkdown";
 import { AuthControls } from "../AuthControls";
-import { LangSmithRunTree } from "./LangSmithRunTree";
 import { StepOutputPanel } from "./StepOutputPanel";
 import { StatsBreakdown } from "./StatsBreakdown";
 import { ThemeToggle } from "../ThemeToggle";
@@ -254,24 +253,6 @@ export function ExchangeDetailPage({ exchangeId }: { exchangeId: number }) {
                 />
               ))}
             </div>
-          </section>
-
-          <section className={styles.messageSection}>
-            <h2 className={styles.sectionTitle}>LangSmith trace</h2>
-            {traceResult?.trace ? (
-              <>
-                <p className={styles.sectionIntro}>
-                  Full run tree from LangSmith, including nested LLM calls and
-                  their inputs and outputs.
-                </p>
-                <LangSmithRunTree trace={traceResult.trace} />
-              </>
-            ) : (
-              <p className={styles.mutedText}>
-                {traceResult?.unavailableReason ??
-                  "LangSmith trace data is not available for this query."}
-              </p>
-            )}
           </section>
         </div>
       )}

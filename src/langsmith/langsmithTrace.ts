@@ -7,22 +7,18 @@
  *
  * Flow:
  * 1. `fetchLangSmithTrace(traceId)` loads the root run plus all child runs.
- * 2. `runToNode` maps LangSmith's `Run` schema into our `TraceRunNode` tree.
- * 3. `buildStepRunUrls` walks descendants and links each pipeline step to its
+ * 2. `buildStepRunUrls` walks descendants and links each pipeline step to its
  *    LangSmith UI URL (via metadata written by {@link langsmithCallOptions}).
  *
  * Requires `LANGSMITH_API_KEY` and `LANGSMITH_PROJECT_ID`. When either is missing
- * or the trace cannot be loaded, callers receive `null` trace data and a human-readable reason.
+ * or the trace cannot be loaded, callers receive null URLs and a human-readable reason.
  */
 
 import { Client } from "langsmith/client";
 import type { Run, RunSelectField } from "langsmith/resources/runs/runs";
 
-import type { LangSmithTraceResult, TraceRunNode } from "../chat/analytics";
+import type { LangSmithTraceResult } from "../chat/analytics";
 import type { QueryStep } from "../queryCost";
-
-/** Re-exported for API routes and UI components that consume trace payloads. */
-export type { LangSmithTraceResult, TraceRunNode };
 
 /** v2 runs are flat; we attach nested `child_runs` after `traces.listRuns`. */
 export type RunWithChildren = Run & { child_runs?: RunWithChildren[] };
@@ -30,20 +26,11 @@ export type RunWithChildren = Run & { child_runs?: RunWithChildren[] };
 const TRACE_RUN_SELECTS: RunSelectField[] = [
   "ID",
   "NAME",
-  "RUN_TYPE",
-  "STATUS",
-  "START_TIME",
-  "END_TIME",
   "TRACE_ID",
   "PROJECT_ID",
   "PARENT_RUN_IDS",
+  "START_TIME",
   "EXTRA",
-  "INPUTS",
-  "OUTPUTS",
-  "TOTAL_TOKENS",
-  "PROMPT_TOKENS",
-  "COMPLETION_TOKENS",
-  "ERROR",
 ];
 
 /** Pipeline steps that may appear as LangSmith child runs under a chat trace. */
@@ -62,7 +49,6 @@ function isQueryStep(value: string): value is QueryStep {
 
 function unavailable(reason: string): LangSmithTraceResult {
   return {
-    trace: null,
     traceUrl: null,
     stepRunUrls: {},
     unavailableReason: reason,
@@ -111,55 +97,6 @@ export function buildRunTree(
   attachChildren(root);
 
   return root;
-}
-
-/**
- * Normalizes LangSmith timestamps to ISO strings for JSON responses.
- *
- * LangSmith may return epoch ms (number) or an ISO string depending on SDK version.
- */
-function formatRunTime(value: number | string | undefined): string | null {
-  if (value === undefined) return null;
-  if (typeof value === "string") return value;
-  return new Date(value).toISOString();
-}
-
-/** Wall-clock duration between run start and end, or null when either is missing. */
-function runLatencyMs(run: Run): number | null {
-  const { start_time: start, end_time: end } = run;
-  if (start == null || end == null) return null;
-
-  const startMs = typeof start === "number" ? start : Date.parse(start);
-  const endMs = typeof end === "number" ? end : Date.parse(end);
-  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return null;
-
-  return Math.max(0, Math.round(endMs - startMs));
-}
-
-/**
- * Recursively maps a LangSmith `Run` into our analytics-friendly tree shape.
- *
- * Child runs are included so the UI can expand the full pipeline hierarchy
- * (root chain → selector/sql/chat LLM runs, etc.).
- */
-function runToNode(run: RunWithChildren): TraceRunNode {
-  return {
-    id: run.id ?? "",
-    traceId: run.trace_id ?? run.id ?? "",
-    name: run.name ?? "",
-    runType: run.run_type ?? "unknown",
-    status: run.status ?? "unknown",
-    startTime: formatRunTime(run.start_time),
-    endTime: formatRunTime(run.end_time),
-    latencyMs: runLatencyMs(run),
-    totalTokens: run.total_tokens ?? null,
-    promptTokens: run.prompt_tokens ?? null,
-    completionTokens: run.completion_tokens ?? null,
-    error: run.error ?? null,
-    inputs: run.inputs,
-    outputs: run.outputs,
-    childRuns: (run.child_runs ?? []).map(runToNode),
-  };
 }
 
 /**
@@ -254,14 +191,14 @@ async function buildStepRunUrls(
 }
 
 /**
- * Loads a trace tree from LangSmith by root trace id.
+ * Loads LangSmith UI URLs for a trace by root trace id.
  *
  * The id is the value stored on `chat_queries.langsmith_trace_id` and sent in
  * `X-LangSmith-Trace-Id` during streaming. Never throws — failures are
  * returned as `unavailableReason` so the analytics API can respond with 200.
  *
  * @param traceId - Root trace id from a completed chat exchange
- * @returns Trace tree, UI URLs, and an optional unavailable reason
+ * @returns Trace and per-step UI URLs, and an optional unavailable reason
  */
 export async function fetchLangSmithTrace(
   traceId: string,
@@ -308,7 +245,6 @@ export async function fetchLangSmithTrace(
     );
 
     return {
-      trace: runToNode(root),
       traceUrl,
       stepRunUrls,
       unavailableReason: null,

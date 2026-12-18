@@ -1,8 +1,8 @@
 /**
  * LangSmith trace endpoint for a single chat exchange
  *
- * Loads the persisted `langsmithTraceId` for an exchange, then fetches the
- * full run tree from LangSmith for the history detail page (run tree + step URLs).
+ * Loads the persisted `langsmithTraceId` for an exchange, then fetches LangSmith
+ * UI URLs for the history detail page (root trace link and per-step run links).
  * Scoped to the signed-in user.
  */
 
@@ -27,7 +27,7 @@ type RouteContext = {
  * @param _req - Incoming request (unused; session provides identity)
  * @param context - Route context; `params.id` is the exchange id
  * @returns JSON {@link LangSmithTraceResult}, 401/404, or 500 on failure.
- *   When the exchange exists but has no trace id, returns 200 with `trace: null` and `unavailableReason`.
+ *   When the exchange exists but has no trace id, returns 200 with null URLs and `unavailableReason`.
  */
 export async function GET(_req: Request, context: RouteContext) {
   try {
@@ -49,7 +49,6 @@ export async function GET(_req: Request, context: RouteContext) {
 
       if (!exchange.langsmithTraceId) {
         return NextResponse.json({
-          trace: null,
           traceUrl: null,
           stepRunUrls: {},
           unavailableReason: "No LangSmith trace was recorded for this query.",

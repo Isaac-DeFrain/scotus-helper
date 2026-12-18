@@ -8,28 +8,8 @@
 import type { Source } from "./sources";
 import type { QueryStats, QueryStep, QueryStepCost } from "../queryCost";
 
-/** Serializable LangSmith run node returned by the trace API. */
-export type TraceRunNode = {
-  id: string;
-  traceId: string;
-  name: string;
-  runType: string;
-  status: string;
-  startTime: string | null;
-  endTime: string | null;
-  latencyMs: number | null;
-  totalTokens: number | null;
-  promptTokens: number | null;
-  completionTokens: number | null;
-  error: string | null;
-  inputs: unknown;
-  outputs: unknown;
-  childRuns: TraceRunNode[];
-};
-
 /** API payload for a LangSmith trace lookup. */
 export type LangSmithTraceResult = {
-  trace: TraceRunNode | null;
   traceUrl: string | null;
   /** LangSmith UI links keyed by pipeline step (summary may have several). */
   stepRunUrls: Partial<Record<QueryStep, string[]>>;
