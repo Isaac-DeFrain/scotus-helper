@@ -31,7 +31,15 @@ export type PublicAuthUser = {
 
 export class EmailAlreadyExistsError extends Error {
   name = "EmailAlreadyExistsError";
-  message = `Email already exists`;
+  message = "Email already exists";
+}
+
+function isUniqueEmailViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { code?: unknown }).code === "SQLITE_CONSTRAINT_UNIQUE"
+  );
 }
 
 export async function insertUser(
@@ -49,10 +57,7 @@ export async function insertUser(
       .execute();
     return { id, email, name };
   } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message.includes("UNIQUE constraint failed: users.email")
-    ) {
+    if (isUniqueEmailViolation(error)) {
       throw new EmailAlreadyExistsError();
     }
     throw error;
