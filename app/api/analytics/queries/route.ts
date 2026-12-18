@@ -2,7 +2,8 @@
  * Paginated chat-exchange list endpoint
  *
  * Returns persisted query/response pairs with cost and duration metadata.
- * Used by the history sidebar to browse past exchanges.
+ * Used by the history sidebar to browse past exchanges. Always scoped to the
+ * signed-in user.
  */
 
 import { NextResponse } from "next/server";
@@ -13,27 +14,33 @@ import {
   listExchangesQuerySchema,
   parseSearchParams,
 } from "@/src/api/analytics";
+import { requireSessionUserId } from "@/src/auth/requireSession";
 
 /**
  * `GET /api/analytics/queries`
  *
  * Query params (see {@link listExchangesQuerySchema}):
- * - `userId` — scope results to one client; omit for all users
  * - `since`, `until` — optional Unix-epoch-second bounds on `created_at`
  * - `limit` — page size (1–200, default 50)
  * - `offset` — number of rows to skip (default 0)
  *
  * @param req - Incoming request with optional filter and pagination params
- * @returns JSON {@link ListExchangesResult} or 500 on failure
+ * @returns JSON {@link ListExchangesResult}, 401 if unauthenticated, or 500 on failure
  */
 export async function GET(req: Request) {
   try {
+    const session = await requireSessionUserId();
+    if (session.error) return session.error;
+
     const params = parseSearchParams(new URL(req.url).searchParams);
     const options = listExchangesQuerySchema.parse(params);
 
     const db = openChatDb(CHAT_DB_PATH);
     try {
-      const result = await listChatExchanges(db, options);
+      const result = await listChatExchanges(db, {
+        ...options,
+        userId: session.userId,
+      });
       return NextResponse.json(result);
     } finally {
       await db.destroy();

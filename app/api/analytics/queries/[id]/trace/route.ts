@@ -3,17 +3,15 @@
  *
  * Loads the persisted `langsmithTraceId` for an exchange, then fetches the
  * full run tree from LangSmith for the history detail page (run tree + step URLs).
+ * Scoped to the signed-in user.
  */
 
 import { NextResponse } from "next/server";
 
 import { CHAT_DB_PATH } from "@/src/constants";
 import { getChatExchange, openChatDb } from "@/src/db/chatDb";
-import {
-  exchangeDetailQuerySchema,
-  exchangeIdParamSchema,
-  parseSearchParams,
-} from "@/src/api/analytics";
+import { exchangeIdParamSchema } from "@/src/api/analytics";
+import { requireSessionUserId } from "@/src/auth/requireSession";
 import { fetchLangSmithTrace } from "@/src/langsmith/langsmithTrace";
 
 type RouteContext = {
@@ -26,25 +24,22 @@ type RouteContext = {
  * Path param (see {@link exchangeIdParamSchema}):
  * - `id` — numeric exchange id from the list endpoint
  *
- * Query params (see {@link exchangeDetailQuerySchema}):
- * - `userId` — optional; when set, only returns the trace if the exchange belongs to that user
- *
- * @param req - Incoming request with optional `userId` query param
+ * @param _req - Incoming request (unused; session provides identity)
  * @param context - Route context; `params.id` is the exchange id
- * @returns JSON {@link LangSmithTraceResult}, 404 if the exchange is not found, or 500 on failure.
+ * @returns JSON {@link LangSmithTraceResult}, 401/404, or 500 on failure.
  *   When the exchange exists but has no trace id, returns 200 with `trace: null` and `unavailableReason`.
  */
-export async function GET(req: Request, context: RouteContext) {
+export async function GET(_req: Request, context: RouteContext) {
   try {
+    const session = await requireSessionUserId();
+    if (session.error) return session.error;
+
     const rawParams = await context.params;
     const { id } = exchangeIdParamSchema.parse(rawParams);
-    const { userId } = exchangeDetailQuerySchema.parse(
-      parseSearchParams(new URL(req.url).searchParams),
-    );
 
     const db = openChatDb(CHAT_DB_PATH);
     try {
-      const exchange = await getChatExchange(db, id, userId);
+      const exchange = await getChatExchange(db, id, session.userId);
       if (!exchange) {
         return NextResponse.json(
           { error: "Exchange not found" },
