@@ -8,11 +8,13 @@ set -euo pipefail
 
 DEPLOY_LOG_DIR="${DEPLOY_LOG_DIR:-deploy-logs}"
 
-latest="$(ls -1 "${DEPLOY_LOG_DIR}"/deploy-*.log 2>/dev/null | sort | tail -1)"
-if [ -z "$latest" ]; then
+shopt -s nullglob
+logs=("${DEPLOY_LOG_DIR}"/deploy-*.log)
+if [ "${#logs[@]}" -eq 0 ]; then
   echo "No deploy-*.log files found in ${DEPLOY_LOG_DIR}" >&2
   exit 1
 fi
+latest="${logs[-1]}"
 
 echo "--------------------------------"
 echo "Latest deploy log: $latest"

@@ -7,12 +7,7 @@
 import type OpenAI from "openai";
 
 export type QueryStep =
-  | "selector"
-  | "embedding"
-  | "sql"
-  | "summary"
-  | "rerank"
-  | "chat";
+  "selector" | "embedding" | "sql" | "summary" | "rerank" | "chat";
 
 export type QueryStepCost = {
   step: QueryStep;

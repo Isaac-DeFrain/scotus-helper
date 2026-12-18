@@ -129,9 +129,7 @@ export function formatWeaviateInspection(
     `  version: ${result.version}`,
     "",
     `Collections (${result.collections.length}): ${
-      result.collections.length > 0
-        ? result.collections.join(", ")
-        : "(none)"
+      result.collections.length > 0 ? result.collections.join(", ") : "(none)"
     }`,
     "",
     `"${WEAVIATE_COLLECTION_NAME}" exists: ${result.opinionCollection.exists}`,

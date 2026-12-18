@@ -1,3 +1,5 @@
+# shellcheck shell=bash
+# Piped to `bash -s` on the VPS by deploy.sh, which passes DATE via env.
 set -eo pipefail
 
 cd scotus-helper

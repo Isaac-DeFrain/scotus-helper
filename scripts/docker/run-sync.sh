@@ -3,6 +3,7 @@ set -e
 
 # Source Docker environment variables dumped by cron-entrypoint.sh
 set -a
+# shellcheck source=/dev/null
 . /etc/environment
 set +a
 

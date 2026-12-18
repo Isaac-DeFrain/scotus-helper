@@ -27,6 +27,9 @@ jobs:
       - name: Audit
         run: npm run audit
 
+      - name: Format
+        run: npm run fmt
+
       - name: Lint
         run: npm run lint
 

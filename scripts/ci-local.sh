@@ -19,11 +19,29 @@ step() {
   echo "==> ci-local: $1"
 }
 
+# Content hashes of tracked and untracked (non-ignored) files. Compared before
+# and after formatting so a dirty working tree doesn't count as a rewrite.
+tree_fingerprint() {
+  git ls-files -z --cached --others --exclude-standard \
+    | xargs -0 -r sha1sum 2>/dev/null || true
+}
+
 step "install dependencies (npm ci)"
 run npm ci
 
 step "audit (npm run audit)"
 run npm run audit
+
+step "format (npm run fmt)"
+before_fmt="$(tree_fingerprint)"
+run npm run fmt
+after_fmt="$(tree_fingerprint)"
+if [[ "$before_fmt" != "$after_fmt" ]]; then
+  echo "ci-local: npm run fmt rewrote files; review and commit them:" >&2
+  diff <(echo "$before_fmt") <(echo "$after_fmt") \
+    | awk '/^>/ { print "  " $3 }' >&2
+  exit 1
+fi
 
 step "lint (npm run lint)"
 run npm run lint
