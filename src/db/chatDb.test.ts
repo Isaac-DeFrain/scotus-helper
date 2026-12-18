@@ -1,5 +1,6 @@
 import { Kysely, sql } from "kysely";
 
+import { CHAT_MODEL } from "../constants";
 import {
   getAnalyticsSummary,
   getChatExchange,
@@ -120,7 +121,7 @@ describe("insertChatQuery and insertChatResponse", () => {
           reason: "Semantic search",
         },
         chat: {
-          model: "gpt-4o",
+          model: CHAT_MODEL,
           userPrompt: "What did the Court say about liberty?",
           response: "The Court discussed liberty in several cases.",
         },
@@ -137,7 +138,7 @@ describe("insertChatQuery and insertChatResponse", () => {
 
     expect(selectorStep?.output).toMatchObject({ queryType: "vector" });
     expect(chatStep?.output).toMatchObject({
-      model: "gpt-4o",
+      model: CHAT_MODEL,
       response: "The Court discussed liberty in several cases.",
     });
   });

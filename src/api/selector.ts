@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { zodResponseFormat } from "openai/helpers/zod";
 import type OpenAI from "openai";
+
+import { SELECTOR_MODEL } from "../constants";
 import { langsmithCallOptions } from "../langsmith/langsmithTracing";
 import { openaiClient } from "../openai";
 
@@ -30,7 +32,6 @@ export const selectorResponseSchema = z.object({
     ),
 });
 
-const SELECTOR_MODEL = "gpt-4o-mini";
 const SELECTOR_SYSTEM_PROMPT = `You are a query pre-processor and routing agent for a Supreme Court opinion research tool.
 
 Your task has five parts:

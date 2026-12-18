@@ -5,6 +5,12 @@
  */
 
 import type OpenAI from "openai";
+import {
+  CASE_SUMMARY_MODEL,
+  EMBEDDING_MODEL,
+  SQL_QUERY_GENERATOR_MODEL,
+  SELECTOR_MODEL,
+} from "./constants";
 
 export type QueryStep =
   "selector" | "embedding" | "sql" | "summary" | "rerank" | "chat";
@@ -108,7 +114,7 @@ export function selectorStepCost(
     label: "Selector",
     description:
       "Normalizes the query, checks whether it is on topic, and chooses vector, SQL, or both retrieval paths.",
-    costUsd: costFromOpenAIUsage("gpt-4o-mini", usage),
+    costUsd: costFromOpenAIUsage(SELECTOR_MODEL, usage),
     durationMs,
     inputTokens: usage?.prompt_tokens,
     outputTokens: usage?.completion_tokens,
@@ -130,7 +136,7 @@ export function embeddingStepCost(
     label: "Embedding",
     description:
       "Embeds the query and searches Weaviate for semantically similar opinion chunks.",
-    costUsd: costFromOpenAIUsage("text-embedding-3-small", {
+    costUsd: costFromOpenAIUsage(EMBEDDING_MODEL, {
       prompt_tokens: usage?.prompt_tokens ?? 0,
       completion_tokens: 0,
       total_tokens: usage?.total_tokens ?? usage?.prompt_tokens ?? 0,
@@ -155,7 +161,7 @@ export function sqlStepCost(
     label: "SQL",
     description:
       "Generates SQL from the query and runs it against the opinion metadata database.",
-    costUsd: costFromOpenAIUsage("gpt-4o", usage),
+    costUsd: costFromOpenAIUsage(SQL_QUERY_GENERATOR_MODEL, usage),
     durationMs,
     inputTokens: usage?.prompt_tokens,
     outputTokens: usage?.completion_tokens,
@@ -173,7 +179,7 @@ export function summaryStepCost(
   durationMs: number,
 ): QueryStepCost {
   const costUsd = usages.reduce(
-    (sum, usage) => sum + costFromOpenAIUsage("gpt-4o", usage),
+    (sum, usage) => sum + costFromOpenAIUsage(CASE_SUMMARY_MODEL, usage),
     0,
   );
 

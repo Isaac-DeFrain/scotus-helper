@@ -5,6 +5,7 @@ import styles from "../login.module.css";
 import { auth } from "@/auth";
 import { oauthProviderIds } from "@/auth";
 import { safeCallbackUrl } from "@/src/auth/callbackUrl";
+import { registerPageSubtitle } from "@/src/auth/registerSubtitle";
 
 type RegisterPageProps = {
   searchParams: Promise<{ callbackUrl?: string | string[] }>;
@@ -24,7 +25,9 @@ export default async function RegisterPage({
     <main className={styles.page}>
       <div className={styles.card}>
         <h1 className={styles.title}>Create an account</h1>
-        <p className={styles.subtitle}>Register with email, or</p>
+        <p className={styles.subtitle}>
+          {registerPageSubtitle(oauthProviderIds)}
+        </p>
         <AuthForm
           mode="register"
           providers={oauthProviderIds}

@@ -3,8 +3,8 @@
  *
  * Takes a normalized, on-topic user query and generates the appropriate
  * SQL query using the database DDL as context.
- * Uses a LangSmith-wrapped gpt-4o model so that every call is captured in
- * LangSmith traces alongside the main chat endpoint.
+ * Uses a LangSmith-wrapped SQL_QUERY_GENERATOR_MODEL model so that every call
+ * is captured in LangSmith traces alongside the main chat endpoint.
  *
  * Request shape: `sqlQueryGeneratorRequestSchema`
  * Response shape: `sqlQueryGeneratorResponseSchema`

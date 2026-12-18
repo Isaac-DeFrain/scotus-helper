@@ -7,6 +7,7 @@
  * parse those values when reading analytics.
  */
 
+import { CHAT_MODEL, EMBEDDING_MODEL } from "./constants";
 import type { OpinionChunk } from "./opinion";
 import type { QueryStep } from "./queryCost";
 import type { CaseSummaryResult } from "./caseSummarizer";
@@ -154,15 +155,13 @@ export function buildSqlStepOutput(
  *
  * Stores chunk identity metadata only — not full chunk text.
  *
- * @param model  - Embedding model name (e.g. `text-embedding-3-small`)
  * @param chunks - Opinion chunks returned by Weaviate vector search
  */
 export function buildEmbeddingStepOutput(
-  model: string,
   chunks: OpinionChunk[],
 ): EmbeddingStepOutput {
   return {
-    model,
+    model: EMBEDDING_MODEL,
     chunkCount: chunks.length,
     chunks: chunks.map((chunk) => ({
       caseName: chunk.caseName,
@@ -190,22 +189,20 @@ export function buildSummaryStepOutput(
 }
 
 /**
- * Builds the chat step output from the model prompt and streamed answer.
+ * Builds the chat step output from the prompt and streamed answer.
  *
  * The user prompt includes all reranked source context and is capped at
  * {@link MAX_PROMPT_CHARS}; the streamed response is stored in full.
  *
- * @param model      - Chat model name (e.g. `gpt-4o`)
  * @param userPrompt - Final prompt sent to the chat completion API
  * @param response   - Assembled assistant reply from the stream
  */
 export function buildChatStepOutput(
-  model: string,
   userPrompt: string,
   response: string,
 ): ChatStepOutput {
   return {
-    model,
+    model: CHAT_MODEL,
     userPrompt: truncateString(userPrompt, MAX_PROMPT_CHARS),
     response,
   };

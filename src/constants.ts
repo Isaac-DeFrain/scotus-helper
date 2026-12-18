@@ -14,6 +14,11 @@ export const CHAT_DB_PATH =
   path.join(process.cwd(), "data", "chat.db");
 export const OPINIONS_DIR = path.join(process.cwd(), "data", "opinions");
 
+export const SELECTOR_MODEL = "gpt-4o-mini";
+export const CASE_SUMMARY_MODEL = "gpt-4o";
+export const SQL_QUERY_GENERATOR_MODEL = "gpt-4o";
+export const CHAT_MODEL = "gpt-4o";
+
 export const CHUNK_SIZE = 500;
 export const CHUNK_OVERLAP = 50;
 export const EMBEDDING_MODEL = "text-embedding-3-small";

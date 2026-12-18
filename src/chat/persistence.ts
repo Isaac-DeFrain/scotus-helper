@@ -43,11 +43,11 @@ export async function persistChatQuery(
  * Stores the selector-normalized query on an existing query row.
  *
  * Called after the selector agent runs. When `userId` is provided, the update
- * is scoped to that user; otherwise any row with the given id is updated.
+ * is scoped to that user.
  *
  * @param queryId         - `chat_queries.id` from {@link persistChatQuery}
  * @param normalizedQuery - Text returned by the selector agent
- * @param userId          - Optional client id for row-level scoping
+ * @param userId          - Authenticated user id for row-level scoping
  */
 export async function persistNormalizedQuery(
   queryId: number,
@@ -70,7 +70,7 @@ export async function persistNormalizedQuery(
  *
  * @param queryId - `chat_queries.id` from {@link persistChatQuery}
  * @param traceId - Root LangSmith trace id returned by the tracing wrapper
- * @param userId  - Optional client id for row-level scoping
+ * @param userId  - Authenticated user id for row-level scoping
  */
 export async function persistLangSmithTraceId(
   queryId: number,

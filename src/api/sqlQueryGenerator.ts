@@ -2,6 +2,7 @@ import { z } from "zod";
 import { zodResponseFormat } from "openai/helpers/zod";
 import type OpenAI from "openai";
 
+import { SQL_QUERY_GENERATOR_MODEL } from "../constants";
 import { DDL } from "../db/db";
 import { CompiledQuery } from "kysely";
 import { langsmithCallOptions } from "../langsmith/langsmithTracing";
@@ -20,8 +21,6 @@ export const sqlQueryGeneratorResponseSchema = z.object({
     .string()
     .describe("Reason why the SQL query is needed to answer the question"),
 });
-
-export const SQL_QUERY_GENERATOR_MODEL = "gpt-4o";
 
 const CURRENT_DATE_MS = Date.now();
 const SYSTEM_PROMPT = `You are a SQL query-generation agent for a Supreme Court opinion research tool.

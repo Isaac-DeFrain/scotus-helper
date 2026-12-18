@@ -5,6 +5,7 @@
  * Formatting helpers are used by the history sidebar and stats breakdown.
  */
 
+import { CHAT_MODEL } from "../constants";
 import type { Source } from "./sources";
 import type { QueryStats, QueryStep, QueryStepCost } from "../queryCost";
 
@@ -118,7 +119,7 @@ export const STEP_DESCRIPTIONS: Record<QueryStep, string> = {
     "Summarizes each opinion's full text in parallel before composing the final answer.",
   rerank:
     "Reranks retrieved context so the most relevant passages are sent to the model.",
-  chat: "Streams the final answer from GPT-4o using the retrieved sources as context.",
+  chat: `Streams the final answer from ${CHAT_MODEL} using the retrieved sources as context.`,
 };
 
 /** Short column headers for each pipeline step in cost tables. */

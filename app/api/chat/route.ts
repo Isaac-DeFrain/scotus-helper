@@ -10,13 +10,13 @@
  * never fail the HTTP response.
  *
  * Pipeline (see {@link handleChatPipeline}):
- * selector → vector/SQL retrieval → optional summarization → rerank → gpt-4o stream.
+ * selector → vector/SQL retrieval → optional summarization → rerank → CHAT_MODEL stream.
  */
 
 import { NextResponse, NextRequest } from "next/server";
 import type OpenAI from "openai";
 
-import { DB_PATH, EMBEDDING_MODEL } from "@/src/constants";
+import { DB_PATH, EMBEDDING_MODEL, CHAT_MODEL } from "@/src/constants";
 import { openReadOnlyDb } from "@/src/db/db";
 import { connectWeaviate, searchDocuments } from "@/src/weaviate";
 import { OpinionChunk, toOpinionChunk } from "@/src/opinion";
@@ -77,9 +77,6 @@ const currentDateForSystemPrompt = () => {
   const currentDateMs = currentDate.getTime();
   return `${currentDateString} (${currentDateMs / 1000} Unix epoch seconds UTC)`;
 };
-
-/** OpenAI model used for the final grounded answer. */
-const CHAT_MODEL = "gpt-4o";
 
 /** System instructions for the streaming chat completion. */
 const systemPrompt = () => `
@@ -344,10 +341,7 @@ async function handleChatPipeline({
             performance.now() - vectorStartedAt,
           ),
         );
-        stepOutputs.set(
-          "embedding",
-          buildEmbeddingStepOutput(EMBEDDING_MODEL, chunks),
-        );
+        stepOutputs.set("embedding", buildEmbeddingStepOutput(chunks));
       } finally {
         await client.close();
       }
@@ -472,7 +466,7 @@ async function handleChatPipeline({
 
             stepOutputs.set(
               "chat",
-              buildChatStepOutput(CHAT_MODEL, chatUserPrompt, assistantContent),
+              buildChatStepOutput(chatUserPrompt, assistantContent),
             );
 
             const stats =
@@ -512,7 +506,7 @@ async function handleChatPipeline({
             );
             stepOutputs.set(
               "chat",
-              buildChatStepOutput(CHAT_MODEL, chatUserPrompt, assistantContent),
+              buildChatStepOutput(chatUserPrompt, assistantContent),
             );
 
             const stats = buildQueryStats(stepCosts);
