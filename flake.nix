@@ -1,36 +1,30 @@
 {
 	description = "scotus-helper development shell";
 
-	inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
+	inputs = {
+		nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
+		flake-utils.url = "github:numtide/flake-utils";
+	};
 
-	outputs = { nixpkgs, ... }:
-		let
-			systems = [
-				"aarch64-darwin"
-				"aarch64-linux"
-				"x86_64-darwin"
-				"x86_64-linux"
-			];
-		in
-		{
-			devShells = nixpkgs.lib.genAttrs systems (
-				system:
-				let
-					pkgs = import nixpkgs { inherit system; };
-				in
-				{
-					default = pkgs.mkShell {
-						packages = with pkgs; [
-							nodejs
-							python3
-							gnumake
-							gcc
-							pkg-config
-							docker
-							sqlitebrowser
-						];
-					};
-				}
-			);
-		};
+	outputs = { nixpkgs, flake-utils, ... }:
+		flake-utils.lib.eachDefaultSystem (
+			system:
+			let
+				pkgs = import nixpkgs { inherit system; };
+			in
+			{
+				devShells.default = pkgs.mkShell {
+					packages = with pkgs; [
+						nodejs
+						python3
+						gnumake
+						gcc
+						pkg-config
+						docker
+						sqlitebrowser
+						shellcheck
+					];
+				};
+			}
+		);
 }
