@@ -5,10 +5,12 @@ export GID := $(shell id -g)
 # Baked into the app image at build time (shown in the UI footer).
 export GIT_COMMIT := $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
 
+DEPLOY_LOG_DIR ?= deploy-logs
+
 COMPOSE := docker compose
 
 # STACK_* selects dev vs prod from the first goal after up/down/test-nginx/inspect
-# (e.g. make up dev). Defaults to prod when omitted.
+# (e.g. make up dev). Defaults to dev when omitted.
 STACK_TARGETS := up down test-nginx inspect
 STACK_GOALS := $(filter dev prod,$(filter-out $(STACK_TARGETS),$(MAKECMDGOALS)))
 STACK_CONFIG := $(if $(firstword $(STACK_GOALS)),$(firstword $(STACK_GOALS)),dev)
@@ -19,8 +21,8 @@ STACK_COMPOSE_FILES := $(if $(filter prod,$(STACK_CONFIG)),-f docker-compose.yml
 help:
 	@echo "Usage: make <target>"
 	@echo "Targets:"
-	@echo "  up - Start the stack (build if needed): make up [dev|prod] (default: prod)"
-	@echo "  down - Stop and remove containers: make down [dev|prod] (default: prod)"
+	@echo "  up - Start the stack (build if needed): make up [dev|prod] (default: dev)"
+	@echo "  down - Stop and remove containers: make down [dev|prod] (default: dev)"
 	@echo "  prune - Remove unused Docker resources (stopped containers, networks, dangling images)"
 	@echo "  build - Build all images"
 	@echo "  logs - Print logs (nginx excluded): make logs [follow] [service...] [not service...]"
@@ -28,7 +30,7 @@ help:
 	@echo "  scrape - Scrape opinions into SQLite"
 	@echo "  upload - Upload opinion chunks to Weaviate"
 	@echo "  inspect - Inspect Weaviate health: make inspect [dev|prod] (default: dev)"
-	@echo "  test-nginx - Validate nginx config: make test-nginx [dev|prod] (default: prod)"
+	@echo "  test-nginx - Validate nginx config: make test-nginx [dev|prod] (default: dev)"
 	@echo "  ci - Run the same checks as GitHub Actions CI locally"
 	@echo "  install-githooks - Enable the pre-commit hook (runs ci before each commit)"
 	@echo "  uninstall-githooks - Disable the pre-commit hook"

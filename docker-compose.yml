@@ -35,7 +35,7 @@ services:
       retries: 10
       start_period: 10s
 
-  # The service that scrapes the SCOTUS website and uploads the opinions to Weaviate.
+  # Scrapes the SCOTUS website into ./data (upload is a separate service).
   scrape:
     build:
       context: .
