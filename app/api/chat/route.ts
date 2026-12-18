@@ -69,6 +69,7 @@ import {
   withLangSmithTraceHeader,
 } from "@/src/langsmith/langsmithTracing";
 import { encodeQueryStats } from "@/src/utils";
+import { requireSessionUserId } from "@/src/auth/requireSession";
 
 const currentDateForSystemPrompt = () => {
   const currentDate = new Date();
@@ -110,8 +111,12 @@ export async function POST(req: NextRequest) {
   const stepOutputs = new PipelineOutputCollector();
 
   try {
+    const session = await requireSessionUserId();
+    if (session.error) return session.error;
+    const { userId } = session;
+
     const body = await req.json();
-    const { query, userId } = chatRequestSchema.parse(body);
+    const { query } = chatRequestSchema.parse(body);
 
     // Persist the raw query immediately so early failures still appear in history.
     queryId = await persistChatQuery(query, userId);
@@ -167,8 +172,8 @@ export async function POST(req: NextRequest) {
 type ChatPipelineState = {
   /** Raw user question from the request body. */
   query: string;
-  /** Client-generated id for per-user history; optional. */
-  userId?: string | null;
+  /** Authenticated user id from the Auth.js session. */
+  userId: string;
   /** `chat_queries.id` when persistence succeeded; null skips analytics writes. */
   queryId: number | null;
   /** Per-step cost and duration records for the response stats suffix. */

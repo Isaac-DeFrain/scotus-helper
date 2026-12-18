@@ -14,6 +14,7 @@
 import { NextResponse, NextRequest } from "next/server";
 
 import { selectorRequestSchema, runSelector } from "@/src/api/selector";
+import { requireSessionUserId } from "@/src/auth/requireSession";
 
 /**
  * Selector endpoint
@@ -23,6 +24,9 @@ import { selectorRequestSchema, runSelector } from "@/src/api/selector";
  */
 export async function POST(req: NextRequest) {
   try {
+    const session = await requireSessionUserId();
+    if (session.error) return session.error;
+
     const body = await req.json();
     const { query } = selectorRequestSchema.parse(body);
     const parsed = await runSelector(query);

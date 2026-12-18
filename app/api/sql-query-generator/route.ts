@@ -16,6 +16,7 @@ import {
   sqlQueryGeneratorRequestSchema,
   runSqlQueryGenerator,
 } from "@/src/api/sqlQueryGenerator";
+import { requireSessionUserId } from "@/src/auth/requireSession";
 
 /**
  * SQL query generator endpoint
@@ -25,6 +26,9 @@ import {
  */
 export async function POST(req: NextRequest) {
   try {
+    const session = await requireSessionUserId();
+    if (session.error) return session.error;
+
     const body = await req.json();
     const { normalizedQuery } = sqlQueryGeneratorRequestSchema.parse(body);
     const parsed = await runSqlQueryGenerator(normalizedQuery);
