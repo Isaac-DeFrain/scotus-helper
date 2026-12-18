@@ -26,8 +26,22 @@ export const oauthProviderIds = [
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   providers: [
-    ...(oauthProviderIds.includes("github") ? [GitHub] : []),
-    ...(oauthProviderIds.includes("google") ? [Google] : []),
+    ...(oauthProviderIds.includes("github")
+      ? [
+          GitHub({
+            clientId: process.env.AUTH_GITHUB_ID!,
+            clientSecret: process.env.AUTH_GITHUB_SECRET!,
+          }),
+        ]
+      : []),
+    ...(oauthProviderIds.includes("google")
+      ? [
+          Google({
+            clientId: process.env.AUTH_GOOGLE_ID!,
+            clientSecret: process.env.AUTH_GOOGLE_SECRET!,
+          }),
+        ]
+      : []),
     Credentials({
       name: "Email and password",
       credentials: {
