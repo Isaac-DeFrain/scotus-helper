@@ -20,7 +20,7 @@ import {
  * Inserts the raw user message at the start of a chat request.
  *
  * @param content - Unmodified text from the client
- * @param userId  - Optional client id; stored as `null` when omitted
+ * @param userId  - Authenticated user id from the Auth.js session
  * @returns The new `chat_queries.id`, or `null` on failure
  */
 export async function persistChatQuery(

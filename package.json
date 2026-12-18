@@ -9,7 +9,8 @@
     "build": "GIT_COMMIT=\"${GIT_COMMIT:-$(git rev-parse HEAD 2>/dev/null || echo unknown)}\" next build",
     "start": "next start",
     "check": "npx tsc",
-    "lint": "eslint app src scripts",
+    "lint": "eslint app src scripts auth.ts auth.config.ts middleware.ts",
+    "fmt": "prettier --write app src scripts auth.ts auth.config.ts middleware.ts",
     "test": "jest",
     "scrape-opinions": "tsx scripts/scrape/opinions.ts",
     "upload-opinions": "tsx scripts/uploadOpinions.ts",
@@ -17,6 +18,7 @@
   },
   "dependencies": {
     "axios": "^1.16.0",
+    "bcryptjs": "^3.0.3",
     "better-sqlite3": "^12.9.0",
     "cheerio": "^1.2.0",
     "cohere-ai": "^8.0.0",
@@ -24,6 +26,7 @@
     "kysely": "^0.28.17",
     "langsmith": "^0.14.6",
     "next": "^15.5.18",
+    "next-auth": "5.0.0-beta.32",
     "openai": "^6.36.0",
     "pdf-parse": "^2.4.5",
     "react": "^19.0.0",
@@ -45,6 +48,7 @@
     "eslint-config-next": "^16.2.12",
     "jest": "^30.4.2",
     "knip": "^6.39.0",
+    "prettier": "^3.10.3",
     "ts-jest": "^29.4.9",
     "tsx": "^4.22.4",
     "typescript": "^6.0.3"

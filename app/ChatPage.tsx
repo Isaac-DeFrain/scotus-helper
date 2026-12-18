@@ -32,7 +32,6 @@ export type ChatMessage = {
 };
 
 type ChatPageProps = {
-  userId: string;
   onChatComplete?: () => void;
   onStreamingChange?: (isStreaming: boolean) => void;
   onInputValueChange?: (value: string) => void;
@@ -55,7 +54,6 @@ function appendErrorMessage(
 }
 
 export function ChatPage({
-  userId,
   onChatComplete,
   onStreamingChange,
   onInputValueChange,
@@ -105,7 +103,7 @@ export function ChatPage({
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: userInput, userId }),
+        body: JSON.stringify({ query: userInput }),
       });
 
       if (!response.ok) {

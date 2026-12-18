@@ -97,6 +97,7 @@ services:
       <<: *common-env
       WEAVIATE_URL: http://weaviate:8080
       CHAT_DB_PATH: /app/chat-data/chat.db
+      AUTH_TRUST_HOST: "true"
     restart: unless-stopped
     volumes:
       - ./data:/app/data:ro

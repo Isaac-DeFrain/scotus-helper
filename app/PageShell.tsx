@@ -21,7 +21,6 @@ import {
 import { useHistoryBrowse } from "./history/useHistoryBrowse";
 import { useHistoryKeyboardNav } from "./history/useHistoryKeyboardNav";
 import styles from "./page.module.css";
-import { getOrCreateUserId } from "@/src/userId";
 
 const SIDEBAR_DESKTOP_MQ = "(min-width: 1025px)";
 
@@ -35,7 +34,6 @@ function activeExchangeIdFromPath(pathname: string): number | null {
 }
 
 export function PageShell() {
-  const [userId] = useState(() => getOrCreateUserId());
   // Open on wide screens by default; closed on narrow (drawer) viewports.
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const itemRefs = useHistoryItemRefs();
@@ -51,7 +49,7 @@ export function PageShell() {
     setSidebarOpen(window.matchMedia(SIDEBAR_DESKTOP_MQ).matches);
   }, []);
 
-  const { historyItems, summary, refreshHistory } = useHistoryBrowse(userId);
+  const { historyItems, summary, refreshHistory } = useHistoryBrowse();
   const activeExchangeId = useMemo(
     () => activeExchangeIdFromPath(pathname),
     [pathname],
@@ -93,7 +91,6 @@ export function PageShell() {
 
       <div className={styles.container}>
         <ChatPage
-          userId={userId}
           onChatComplete={refreshHistory}
           onStreamingChange={setIsStreaming}
           onInputValueChange={setInputValue}
