@@ -1,0 +1,137 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background:
+    radial-gradient(
+      ellipse at top,
+      color-mix(in srgb, var(--blue) 12%, transparent),
+      transparent 55%
+    ),
+    var(--bg);
+}
+
+.card {
+  width: min(100%, 26rem);
+  padding: 2rem 1.75rem;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.title {
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.subtitle {
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.authPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.oauthRow {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.oauthButton,
+.submit {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.oauthButton:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.oauthButton:disabled,
+.submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.submit {
+  margin-top: 0.25rem;
+  background: var(--blue);
+  color: var(--button-text);
+  border-color: transparent;
+}
+
+.submit:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--blue) 85%, var(--text));
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.field input {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.error {
+  margin: 0;
+  color: var(--error-text);
+  font-size: 0.875rem;
+}
+
+.switchMode {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.switchLink {
+  color: var(--blue);
+  font-weight: 600;
+}

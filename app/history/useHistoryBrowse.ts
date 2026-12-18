@@ -5,8 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useFetchHistory } from "./HistorySidebar";
 import type { AnalyticsSummary, ExchangeSummary } from "@/src/chat/analytics";
 
-/** Loads sidebar history for a user. */
-export function useHistoryBrowse(userId: string) {
+/** Loads sidebar history for the signed-in user (session cookie). */
+export function useHistoryBrowse() {
   const [historyItems, setHistoryItems] = useState<ExchangeSummary[]>([]);
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
 
@@ -18,7 +18,7 @@ export function useHistoryBrowse(userId: string) {
     [],
   );
 
-  const refreshHistory = useFetchHistory(userId, onHistoryLoaded);
+  const refreshHistory = useFetchHistory(onHistoryLoaded);
 
   useEffect(() => {
     void refreshHistory();

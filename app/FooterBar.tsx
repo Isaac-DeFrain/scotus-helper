@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { AuthControls } from "./AuthControls";
 import { DonateButtons } from "./DonateButtons";
 import styles from "./page.module.css";
 import { GITHUB_REPO_URL } from "@/src/constants";
@@ -36,7 +37,10 @@ export function FooterBar() {
           {commitLabel}
         </span>
       </div>
-      <DonateButtons />
+      <div className={styles.footerTrailing}>
+        <AuthControls />
+        <DonateButtons />
+      </div>
     </div>
   );
 }

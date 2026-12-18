@@ -2,8 +2,8 @@
  * Full breakdown view for a single persisted chat exchange (`/history/[id]`).
  *
  * Loads exchange metadata, step outputs, and an optional LangSmith trace tree
- * from the analytics API. Requests are scoped to the browser's anonymous
- * user id so users only see their own query history.
+ * from the analytics API. Requests use the Auth.js session cookie so users
+ * only see their own query history.
  */
 
 "use client";
@@ -13,6 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { ChatMarkdown } from "../ChatMarkdown";
+import { AuthControls } from "../AuthControls";
 import { LangSmithRunTree } from "./LangSmithRunTree";
 import { StepOutputPanel } from "./StepOutputPanel";
 import { StatsBreakdown } from "./StatsBreakdown";
@@ -25,9 +26,7 @@ import type {
 } from "@/src/chat/analytics";
 import { formatExchangeTimestamp } from "@/src/chat/analytics";
 import { formatSourceDisplayName, sourceListKey } from "@/src/chat/sources";
-import { userScopedSearchParams } from "@/src/api/analytics";
 import { formatCost, formatDuration } from "@/src/queryCost";
-import { getOrCreateUserId } from "@/src/userId";
 
 /** Maps persisted response status to a short label for the overview header. */
 function statusLabel(status: ChatExchangeDetail["status"]): string {
@@ -37,8 +36,6 @@ function statusLabel(status: ChatExchangeDetail["status"]): string {
 }
 
 export function ExchangeDetailPage({ exchangeId }: { exchangeId: number }) {
-  // Stable per-browser id; appended to analytics requests for user scoping.
-  const [userId] = useState(() => getOrCreateUserId());
   const [exchange, setExchange] = useState<ChatExchangeDetail | null>(null);
   const [traceResult, setTraceResult] = useState<LangSmithTraceResult | null>(
     null,
@@ -60,18 +57,19 @@ export function ExchangeDetailPage({ exchangeId }: { exchangeId: number }) {
       setError(null);
 
       try {
-        const params = userScopedSearchParams(userId);
         // Exchange detail is required; LangSmith trace is best-effort.
         const [exchangeRes, traceRes] = await Promise.all([
-          fetch(`/api/analytics/queries/${exchangeId}?${params}`),
-          fetch(`/api/analytics/queries/${exchangeId}/trace?${params}`),
+          fetch(`/api/analytics/queries/${exchangeId}`),
+          fetch(`/api/analytics/queries/${exchangeId}/trace`),
         ]);
 
         if (!exchangeRes.ok) {
           throw new Error(
             exchangeRes.status === 404
               ? "This query was not found."
-              : "Failed to load query details.",
+              : exchangeRes.status === 401
+                ? "Sign in to view query history."
+                : "Failed to load query details.",
           );
         }
 
@@ -104,7 +102,7 @@ export function ExchangeDetailPage({ exchangeId }: { exchangeId: number }) {
     return () => {
       cancelled = true;
     };
-  }, [exchangeId, userId]);
+  }, [exchangeId]);
 
   return (
     <div className={styles.page}>
@@ -124,7 +122,10 @@ export function ExchangeDetailPage({ exchangeId }: { exchangeId: number }) {
             Query breakdown
           </h1>
         </div>
-        <ThemeToggle />
+        <div className={styles.headerActions}>
+          <AuthControls />
+          <ThemeToggle />
+        </div>
       </header>
 
       {exchangeId <= 0 && !loading && (

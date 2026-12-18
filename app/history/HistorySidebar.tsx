@@ -18,7 +18,6 @@ import {
   type ExchangeSummary,
 } from "@/src/chat/analytics";
 import { formatCost, formatDuration } from "@/src/queryCost";
-import { userScopedSearchParams } from "@/src/api/analytics";
 
 type HistorySidebarProps = {
   items: ExchangeSummary[];
@@ -190,15 +189,15 @@ export function useHistorySidebarScroll(
   }, [itemRefs, activeExchangeId]);
 }
 
-/** Fetches the latest query list and aggregate summary for a user. */
-export async function fetchHistoryData(userId: string): Promise<{
+/** Fetches the latest query list and aggregate summary for the signed-in user. */
+export async function fetchHistoryData(): Promise<{
   items: ExchangeSummary[];
   summary: AnalyticsSummary;
 }> {
-  const params = new URLSearchParams({ userId, limit: "50" });
+  const params = new URLSearchParams({ limit: "50" });
   const [queriesRes, summaryRes] = await Promise.all([
     fetch(`/api/analytics/queries?${params}`),
-    fetch(`/api/analytics/summary?${userScopedSearchParams(userId)}`),
+    fetch("/api/analytics/summary"),
   ]);
 
   if (!queriesRes.ok || !summaryRes.ok) {
@@ -216,7 +215,6 @@ export async function fetchHistoryData(userId: string): Promise<{
  * `onLoaded`. Errors are logged; callers keep the previous list.
  */
 export function useFetchHistory(
-  userId: string,
   onLoaded: (data: {
     items: ExchangeSummary[];
     summary: AnalyticsSummary;
@@ -224,12 +222,12 @@ export function useFetchHistory(
 ): () => Promise<void> {
   return useCallback(async () => {
     try {
-      const data = await fetchHistoryData(userId);
+      const data = await fetchHistoryData();
       onLoaded(data);
     } catch (error) {
       console.error("Failed to refresh history:", error);
     }
-  }, [onLoaded, userId]);
+  }, [onLoaded]);
 }
 
 /** Mutable map from exchange id → list-item `<a>` for scroll-into-view. */
