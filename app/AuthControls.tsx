@@ -30,7 +30,9 @@ export function AuthControls() {
       <button
         type="button"
         className={styles.authSignOut}
-        onClick={() => signOut({ callbackUrl: "/login" })}
+        onClick={async () => {
+          await signOut({ redirectTo: "/login" });
+        }}
       >
         Sign out
       </button>

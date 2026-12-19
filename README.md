@@ -98,6 +98,7 @@ Auth.js (NextAuth v5) protects chat, history, and related APIs. Unauthenticated 
 | Variable                                | Purpose                                                                                                     |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `AUTH_SECRET`                           | Session encryption secret (`openssl rand -base64 32`)                                                       |
+| `AUTH_URL`                              | Optional public origin (`https://<domain>`). Overrides inferred host for Auth.js when set.                  |
 | `AUTH_TRUST_HOST`                       | Documented for nginx/Docker; `trustHost` is also set in `auth.config.ts` and Compose sets this var on `app` |
 | `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | GitHub OAuth App credentials (optional; provider omitted when unset)                                        |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Google OAuth client credentials (optional; provider omitted when unset)                                     |
