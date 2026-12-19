@@ -26,7 +26,9 @@ export default auth((req) => {
   }
 
   const loginUrl = new URL("/login", req.nextUrl.origin);
-  loginUrl.searchParams.set("callbackUrl", pathname + search);
+  if (pathname + search !== "/") {
+    loginUrl.searchParams.set("callbackUrl", pathname + search);
+  }
   return NextResponse.redirect(loginUrl);
 });
 
