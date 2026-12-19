@@ -22,9 +22,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     <main className={styles.page}>
       <div className={styles.card}>
         <h1 className={styles.title}>U.S. Supreme Court Helper</h1>
-        <p className={styles.subtitle}>
-          Sign in to chat and view your history.
-        </p>
+        <p className={styles.subtitle}>Sign in to chat and view your history</p>
         <AuthForm
           mode="login"
           providers={oauthProviderIds}

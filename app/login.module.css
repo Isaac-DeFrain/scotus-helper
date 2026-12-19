@@ -26,6 +26,7 @@
   font-size: 1.5rem;
   font-weight: 650;
   line-height: 1.25;
+  text-align: center;
 }
 
 .subtitle {
@@ -33,6 +34,7 @@
   color: var(--muted);
   font-size: 0.95rem;
   line-height: 1.4;
+  text-align: center;
 }
 
 .authPanel {
@@ -56,6 +58,13 @@
   color: var(--text);
   font: inherit;
   cursor: pointer;
+}
+
+.oauthButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
 }
 
 .oauthButton:hover:not(:disabled) {

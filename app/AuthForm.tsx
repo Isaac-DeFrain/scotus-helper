@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
@@ -93,6 +94,7 @@ export function AuthForm({ mode, providers, callbackUrl }: AuthFormProps) {
           hidden={!providers.includes("github")}
           onClick={() => signIn("github", { callbackUrl })}
         >
+          <Image src="/github.svg" alt="" width={20} height={20} />
           Continue with GitHub
         </button>
         <button
@@ -101,6 +103,7 @@ export function AuthForm({ mode, providers, callbackUrl }: AuthFormProps) {
           hidden={!providers.includes("google")}
           onClick={() => signIn("google", { callbackUrl })}
         >
+          <Image src="/google.svg" alt="" width={20} height={20} />
           Continue with Google
         </button>
       </div>
