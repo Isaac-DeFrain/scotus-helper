@@ -128,8 +128,9 @@
   top: calc(100% + 0.375rem);
   left: 0;
   z-index: 1;
-  width: max-content;
-  max-width: 18rem;
+  box-sizing: border-box;
+  width: min(60ch, max-content);
+  max-width: 60ch;
   padding: 0.5rem 0.625rem;
   font-size: 0.75rem;
   line-height: 1.4;
@@ -139,7 +140,6 @@
   border-radius: 0.375rem;
   box-shadow: 0 2px 8px var(--popover-shadow);
   cursor: default;
-  white-space: normal;
 }
 
 .statsPopoverTitle {
@@ -147,6 +147,7 @@
   margin-bottom: 0.375rem;
   font-weight: 600;
   color: var(--text);
+  white-space: nowrap;
 }
 
 .statsPopoverList {
@@ -167,10 +168,11 @@
   gap: 1rem;
   font-weight: 500;
   color: var(--text);
+  white-space: nowrap;
 }
 
 .statsPopoverStep {
-  flex: 1;
+  flex: 0 1 auto;
 }
 
 .statsPopoverValue {
@@ -183,6 +185,9 @@
   margin-top: 0.125rem;
   font-weight: 400;
   color: var(--muted);
+  max-width: 60ch;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .messageBody {
@@ -751,7 +756,8 @@
 .historySidebar .statsPopover {
   left: 0;
   right: auto;
-  max-width: 100%;
+  width: min(60ch, max-content);
+  max-width: min(60ch, calc(100vw - 2rem));
 }
 
 .historyBanner {
