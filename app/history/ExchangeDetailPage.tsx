@@ -25,6 +25,7 @@ import type {
 } from "@/src/chat/analytics";
 import { formatExchangeTimestamp } from "@/src/chat/analytics";
 import { formatSourceDisplayName, sourceListKey } from "@/src/chat/sources";
+import { withClientUserIdQuery } from "@/src/auth/clientUserId";
 import { formatCost, formatDuration } from "@/src/queryCost";
 
 /** Maps persisted response status to a short label for the overview header. */
@@ -58,8 +59,10 @@ export function ExchangeDetailPage({ exchangeId }: { exchangeId: number }) {
       try {
         // Exchange detail is required; LangSmith trace is best-effort.
         const [exchangeRes, traceRes] = await Promise.all([
-          fetch(`/api/analytics/queries/${exchangeId}`),
-          fetch(`/api/analytics/queries/${exchangeId}/trace`),
+          fetch(withClientUserIdQuery(`/api/analytics/queries/${exchangeId}`)),
+          fetch(
+            withClientUserIdQuery(`/api/analytics/queries/${exchangeId}/trace`),
+          ),
         ]);
 
         if (!exchangeRes.ok) {

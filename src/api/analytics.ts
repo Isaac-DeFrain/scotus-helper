@@ -8,6 +8,11 @@ export const analyticsFilterSchema = z.object({
 export const listExchangesQuerySchema = analyticsFilterSchema.extend({
   limit: z.coerce.number().int().min(1).max(200).default(50),
   offset: z.coerce.number().int().min(0).default(0),
+  clientUserId: z.uuid().optional(),
+});
+
+export const exchangeDetailQuerySchema = z.object({
+  clientUserId: z.uuid().optional(),
 });
 
 export const exchangeIdParamSchema = z.object({

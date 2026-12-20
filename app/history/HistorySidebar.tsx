@@ -17,10 +17,12 @@ import {
   type AnalyticsSummary,
   type ExchangeSummary,
 } from "@/src/chat/analytics";
+import { withClientUserIdQuery } from "@/src/auth/clientUserId";
 import { formatCost, formatDuration } from "@/src/queryCost";
 
 type HistorySidebarProps = {
   items: ExchangeSummary[];
+  legacyItems: ExchangeSummary[];
   summary: AnalyticsSummary | null;
   activeExchangeId: number | null;
   isOpen: boolean;
@@ -36,12 +38,79 @@ function statusLabel(status: ExchangeSummary["status"]): string | null {
   return "Interrupted";
 }
 
+type HistoryExchangeListProps = {
+  items: ExchangeSummary[];
+  activeExchangeId: number | null;
+  onNavigate?: () => void;
+  itemRefs: React.RefObject<Map<number, HTMLAnchorElement>>;
+};
+
+/** Renders history rows as links with previews and per-item stats. */
+function HistoryExchangeList({
+  items,
+  activeExchangeId,
+  onNavigate,
+  itemRefs,
+}: HistoryExchangeListProps) {
+  return items.map((item) => {
+    const status = statusLabel(item.status);
+    const previewResponse = truncateText(
+      stripMarkdownForPreview(item.responseContent),
+      120,
+    );
+
+    return (
+      <Link
+        key={item.id}
+        href={`/history/${item.id}`}
+        ref={(node) => {
+          if (node) itemRefs.current.set(item.id, node);
+          else itemRefs.current.delete(item.id);
+        }}
+        onClick={onNavigate}
+        className={[
+          styles.historyItem,
+          activeExchangeId === item.id ? styles.historyItemSelected : "",
+        ].join(" ")}
+        aria-current={activeExchangeId === item.id ? "page" : undefined}
+      >
+        <span className={styles.historyItemMeta}>
+          <span>{formatExchangeTimestamp(item.createdAt)}</span>
+          {status && <span className={styles.historyStatus}>{status}</span>}
+        </span>
+        <span className={styles.historyQuery}>
+          {truncateText(item.queryContent, 80)}
+        </span>
+        {previewResponse && (
+          <span className={styles.historyResponse}>{previewResponse}</span>
+        )}
+        <span className={styles.historyItemStats}>
+          <StatsBreakdown
+            label="Response time by step"
+            summary={formatDuration(item.durationMs)}
+            metric="duration"
+            breakdown={item.stepBreakdown}
+          />
+          <span aria-hidden="true"> · </span>
+          <StatsBreakdown
+            label="Estimated API cost by step"
+            summary={formatCost(item.costUsd)}
+            metric="cost"
+            breakdown={item.stepBreakdown}
+          />
+        </span>
+      </Link>
+    );
+  });
+}
+
 /**
  * Renders the history toggle and left aside: aggregate summary, then each
  * exchange as a link with query/response previews and per-item stats.
  */
 export function HistorySidebar({
   items,
+  legacyItems,
   summary,
   activeExchangeId,
   isOpen,
@@ -49,6 +118,8 @@ export function HistorySidebar({
   onNavigate,
   itemRefs,
 }: HistorySidebarProps) {
+  const hasLegacy = legacyItems.length > 0;
+  const isEmpty = items.length === 0 && !hasLegacy;
   return (
     <div className={styles.historyColumn}>
       {!isOpen && (
@@ -104,71 +175,43 @@ export function HistorySidebar({
               />
             </div>
           )}
+          {hasLegacy && (
+            <p className={styles.historyLegacyNote}>
+              {legacyItems.length} earlier{" "}
+              {legacyItems.length === 1 ? "query" : "queries"} on this device
+              (before sign-in)
+            </p>
+          )}
         </div>
 
         <div className={styles.historyList}>
-          {items.length === 0 ? (
+          {isEmpty ? (
             <p className={styles.historyEmpty}>No queries yet.</p>
           ) : (
-            items.map((item) => {
-              const status = statusLabel(item.status);
-              const previewResponse = truncateText(
-                stripMarkdownForPreview(item.responseContent),
-                120,
-              );
-
-              return (
-                <Link
-                  key={item.id}
-                  href={`/history/${item.id}`}
-                  // Keep a map of anchors so keyboard/nav can scroll the active row into view.
-                  ref={(node) => {
-                    if (node) itemRefs.current.set(item.id, node);
-                    else itemRefs.current.delete(item.id);
-                  }}
-                  onClick={onNavigate}
-                  className={[
-                    styles.historyItem,
-                    activeExchangeId === item.id
-                      ? styles.historyItemSelected
-                      : "",
-                  ].join(" ")}
-                  aria-current={
-                    activeExchangeId === item.id ? "page" : undefined
-                  }
-                >
-                  <span className={styles.historyItemMeta}>
-                    <span>{formatExchangeTimestamp(item.createdAt)}</span>
-                    {status && (
-                      <span className={styles.historyStatus}>{status}</span>
-                    )}
-                  </span>
-                  <span className={styles.historyQuery}>
-                    {truncateText(item.queryContent, 80)}
-                  </span>
-                  {previewResponse && (
-                    <span className={styles.historyResponse}>
-                      {previewResponse}
-                    </span>
-                  )}
-                  <span className={styles.historyItemStats}>
-                    <StatsBreakdown
-                      label="Response time by step"
-                      summary={formatDuration(item.durationMs)}
-                      metric="duration"
-                      breakdown={item.stepBreakdown}
-                    />
-                    <span aria-hidden="true"> · </span>
-                    <StatsBreakdown
-                      label="Estimated API cost by step"
-                      summary={formatCost(item.costUsd)}
-                      metric="cost"
-                      breakdown={item.stepBreakdown}
-                    />
-                  </span>
-                </Link>
-              );
-            })
+            <>
+              {hasLegacy && (
+                <>
+                  <p className={styles.historySectionLabel}>
+                    Earlier on this device
+                  </p>
+                  <HistoryExchangeList
+                    items={legacyItems}
+                    activeExchangeId={activeExchangeId}
+                    onNavigate={onNavigate}
+                    itemRefs={itemRefs}
+                  />
+                </>
+              )}
+              {hasLegacy && items.length > 0 && (
+                <p className={styles.historySectionLabel}>Signed in</p>
+              )}
+              <HistoryExchangeList
+                items={items}
+                activeExchangeId={activeExchangeId}
+                onNavigate={onNavigate}
+                itemRefs={itemRefs}
+              />
+            </>
           )}
         </div>
       </aside>
@@ -192,11 +235,12 @@ export function useHistorySidebarScroll(
 /** Fetches the latest query list and aggregate summary for the signed-in user. */
 export async function fetchHistoryData(): Promise<{
   items: ExchangeSummary[];
+  legacyItems: ExchangeSummary[];
   summary: AnalyticsSummary;
 }> {
   const params = new URLSearchParams({ limit: "50" });
   const [queriesRes, summaryRes] = await Promise.all([
-    fetch(`/api/analytics/queries?${params}`),
+    fetch(withClientUserIdQuery(`/api/analytics/queries?${params}`)),
     fetch("/api/analytics/summary"),
   ]);
 
@@ -204,10 +248,17 @@ export async function fetchHistoryData(): Promise<{
     throw new Error("Failed to load history");
   }
 
-  const queries = (await queriesRes.json()) as { items: ExchangeSummary[] };
+  const queries = (await queriesRes.json()) as {
+    items: ExchangeSummary[];
+    legacyItems?: ExchangeSummary[];
+  };
   const summary = (await summaryRes.json()) as AnalyticsSummary;
 
-  return { items: queries.items, summary };
+  return {
+    items: queries.items,
+    legacyItems: queries.legacyItems ?? [],
+    summary,
+  };
 }
 
 /**
@@ -217,6 +268,7 @@ export async function fetchHistoryData(): Promise<{
 export function useFetchHistory(
   onLoaded: (data: {
     items: ExchangeSummary[];
+    legacyItems: ExchangeSummary[];
     summary: AnalyticsSummary;
   }) => void,
 ): () => Promise<void> {

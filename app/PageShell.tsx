@@ -1,15 +1,14 @@
 /**
  * Root layout for the main chat page (`/`).
  *
- * Composes the collapsible left history sidebar and chat surface, keeps
- * sidebar data in sync after each completed query, and wires keyboard
- * navigation between past exchanges (Ctrl+ArrowUp/Down → `/history/[id]`).
+ * Composes the collapsible left history sidebar and chat surface, and keeps
+ * sidebar data in sync after each completed query.
  */
 
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import { ChatPage } from "./ChatPage";
 import { FooterBar } from "./FooterBar";
@@ -19,7 +18,6 @@ import {
   useHistorySidebarScroll,
 } from "./history/HistorySidebar";
 import { useHistoryBrowse } from "./history/useHistoryBrowse";
-import { useHistoryKeyboardNav } from "./history/useHistoryKeyboardNav";
 import styles from "./page.module.css";
 
 const SIDEBAR_DESKTOP_MQ = "(min-width: 1025px)";
@@ -43,7 +41,8 @@ export function PageShell() {
     setSidebarOpen(window.matchMedia(SIDEBAR_DESKTOP_MQ).matches);
   }, []);
 
-  const { historyItems, summary, refreshHistory } = useHistoryBrowse();
+  const { historyItems, legacyHistoryItems, summary, refreshHistory } =
+    useHistoryBrowse();
   const activeExchangeId = useMemo(
     () => activeExchangeIdFromPath(pathname),
     [pathname],
@@ -61,6 +60,7 @@ export function PageShell() {
     >
       <HistorySidebar
         items={historyItems}
+        legacyItems={legacyHistoryItems}
         summary={summary}
         activeExchangeId={activeExchangeId}
         isOpen={sidebarOpen}

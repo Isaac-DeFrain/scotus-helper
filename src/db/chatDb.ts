@@ -162,6 +162,8 @@ export type InsertChatResponseInput = {
 /** Filters applied to `chat_queries` in analytics reads. */
 export type AnalyticsFilter = {
   userId?: string | null;
+  /** When set, scopes reads to any of these ids (`userId` is ignored). */
+  userIds?: string[];
   since?: number;
   until?: number;
 };
@@ -253,10 +255,37 @@ function migrateChatDbSchema(sqlite: BetterSqlite3.Database): void {
 type QueryAnalyticsBuilder = {
   where: (
     lhs: "chat_queries.created_at" | "chat_queries.user_id",
-    op: ">=" | "<=" | "=",
-    rhs: number | string,
+    op: ">=" | "<=" | "=" | "in",
+    rhs: number | string | string[],
   ) => QueryAnalyticsBuilder;
 };
+
+/** Normalizes a single id or id list for exchange read scoping. */
+export function resolveReadUserIds(
+  userId?: string | string[] | null,
+): string[] | undefined {
+  if (userId == null) {
+    return undefined;
+  }
+
+  const ids = Array.isArray(userId)
+    ? userId.filter(isUserScoped)
+    : isUserScoped(userId)
+      ? [userId]
+      : [];
+
+  return ids.length > 0 ? ids : undefined;
+}
+
+function applyUserIdFilter<T extends QueryAnalyticsBuilder>(
+  query: T,
+  userIds: string[],
+): T {
+  if (userIds.length === 1) {
+    return query.where("chat_queries.user_id", "=", userIds[0]) as T;
+  }
+  return query.where("chat_queries.user_id", "in", userIds) as T;
+}
 
 /** Returns true when reads/writes should be scoped to a specific user. */
 export function isUserScoped(userId?: string | null): userId is string {
@@ -270,8 +299,16 @@ function applyQueryAnalyticsFilter<T extends QueryAnalyticsBuilder>(
 ): T {
   let next = query;
 
-  if (isUserScoped(filter.userId)) {
-    next = next.where("chat_queries.user_id", "=", filter.userId) as T;
+  const multiUserIds = filter.userIds?.filter(isUserScoped);
+  const scopedUserIds =
+    multiUserIds && multiUserIds.length > 0
+      ? multiUserIds
+      : isUserScoped(filter.userId)
+        ? [filter.userId]
+        : [];
+
+  if (scopedUserIds.length > 0) {
+    next = applyUserIdFilter(next, scopedUserIds);
   }
 
   if (filter.since !== undefined) {
@@ -575,6 +612,7 @@ export async function listChatExchanges(
 ): Promise<ListExchangesResult> {
   const filter: AnalyticsFilter = {
     userId: options.userId,
+    userIds: options.userIds,
     since: options.since,
     until: options.until,
   };
@@ -640,7 +678,7 @@ export async function listChatExchanges(
 export async function getChatExchange(
   db: Kysely<ChatDatabase>,
   id: number,
-  userId?: string | null,
+  userId?: string | string[] | null,
 ): Promise<ChatExchangeDetail | null> {
   let query = db
     .selectFrom("chat_responses")
@@ -661,8 +699,12 @@ export async function getChatExchange(
     ])
     .where("chat_responses.id", "=", id);
 
-  if (isUserScoped(userId)) {
-    query = query.where("chat_queries.user_id", "=", userId);
+  const readUserIds = resolveReadUserIds(userId);
+  if (readUserIds) {
+    query =
+      readUserIds.length === 1
+        ? query.where("chat_queries.user_id", "=", readUserIds[0])
+        : query.where("chat_queries.user_id", "in", readUserIds);
   }
 
   const row = (await query.executeTakeFirst()) as ExchangeRow | undefined;

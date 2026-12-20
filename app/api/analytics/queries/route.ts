@@ -2,8 +2,8 @@
  * Paginated chat-exchange list endpoint
  *
  * Returns persisted query/response pairs with cost and duration metadata.
- * Used by the history sidebar to browse past exchanges. Always scoped to the
- * signed-in user.
+ * Used by the history sidebar to browse past exchanges. Session rows are always
+ * returned; optional `clientUserId` adds legacy pre-auth browser history.
  */
 
 import { NextResponse } from "next/server";
@@ -14,6 +14,7 @@ import {
   listExchangesQuerySchema,
   parseSearchParams,
 } from "@/src/api/analytics";
+import { normalizeClientUserId } from "@/src/auth/clientUserId";
 import { requireSessionUserId } from "@/src/auth/requireSession";
 
 /**
@@ -23,6 +24,7 @@ import { requireSessionUserId } from "@/src/auth/requireSession";
  * - `since`, `until` — optional Unix-epoch-second bounds on `created_at`
  * - `limit` — page size (1–200, default 50)
  * - `offset` — number of rows to skip (default 0)
+ * - `clientUserId` — optional legacy browser UUID (`scotus-helper-user-id`)
  *
  * @param req - Incoming request with optional filter and pagination params
  * @returns JSON {@link ListExchangesResult}, 401 if unauthenticated, or 500 on failure
@@ -33,15 +35,31 @@ export async function GET(req: Request) {
     if (session.error) return session.error;
 
     const params = parseSearchParams(new URL(req.url).searchParams);
-    const options = listExchangesQuerySchema.parse(params);
+    const { clientUserId, ...listOptions } =
+      listExchangesQuerySchema.parse(params);
+    const legacyId = normalizeClientUserId(clientUserId);
 
     const db = openChatDb(CHAT_DB_PATH);
     try {
-      const result = await listChatExchanges(db, {
-        ...options,
+      const sessionResult = await listChatExchanges(db, {
+        ...listOptions,
         userId: session.userId,
       });
-      return NextResponse.json(result);
+
+      if (!legacyId || legacyId === session.userId) {
+        return NextResponse.json(sessionResult);
+      }
+
+      const legacyResult = await listChatExchanges(db, {
+        ...listOptions,
+        userId: legacyId,
+      });
+
+      return NextResponse.json({
+        ...sessionResult,
+        legacyItems: legacyResult.items,
+        legacyTotal: legacyResult.total,
+      });
     } finally {
       await db.destroy();
     }

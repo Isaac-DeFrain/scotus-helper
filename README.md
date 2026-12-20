@@ -66,7 +66,9 @@ Exchanges are persisted server-side after each chat; see [Chat history](#chat-hi
 
 ### Chat history
 
-Chat and history require a signed-in Auth.js session (GitHub, Google, or email/password). Exchanges are persisted server-side in SQLite (`data/chat.db`, or `CHAT_DB_PATH`) and scoped to `session.user.id`. Client-supplied user ids are not accepted.
+Chat and history require a signed-in Auth.js session (GitHub, Google, or email/password). Exchanges are persisted server-side in SQLite (`data/chat.db`, or `CHAT_DB_PATH`) and scoped to `session.user.id`. New chats always use the session id; client-supplied ids are not accepted for writes.
+
+On the same browser, pre-auth exchanges stored under the legacy `localStorage` key `scotus-helper-user-id` remain visible in the history sidebar (above signed-in history) and on `/history/:id` when that id is still present. They are not merged into the account in the database.
 
 ```mermaid
 flowchart LR
@@ -83,13 +85,12 @@ The chat page shows a collapsible **History** panel on the left (overlay drawer 
 
 | Endpoint | Description |
 
-| Endpoint                                | Description                                                                              |
 | --------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `GET /api/analytics/queries`            | Paginated exchange list for the signed-in user (`limit`, `offset`, optional time bounds) |
-| `GET /api/analytics/queries/[id]`       | Full exchange detail, including step costs and outputs                                   |
-| `GET /api/analytics/queries/[id]/trace` | LangSmith UI URLs for the exchange (requires `LANGSMITH_PROJECT_ID` when loading traces) |
-| `GET /api/analytics/summary`            | Aggregate cost/duration stats for the signed-in user                                     |
-| `POST /api/register`                    | Create an email/password account (JSON body; sign-in is separate)                        |
+| `GET /api/analytics/queries` | Paginated exchange list for the signed-in user (`limit`, `offset`, optional time bounds); optional `clientUserId` returns legacy browser history in `legacyItems` |
+| `GET /api/analytics/queries/[id]` | Full exchange detail, including step costs and outputs; optional `clientUserId` for legacy rows |
+| `GET /api/analytics/queries/[id]/trace` | LangSmith UI URLs for the exchange (requires `LANGSMITH_PROJECT_ID` when loading traces); optional `clientUserId` for legacy rows |
+| `GET /api/analytics/summary` | Aggregate cost/duration stats for the signed-in user |
+| `POST /api/register` | Create an email/password account (JSON body; sign-in is separate) |
 
 `POST /api/chat` accepts `{ "query": "..." }` and requires a valid session cookie.
 

@@ -18,6 +18,7 @@ let db: Kysely<ChatDatabase>;
 const BASE_TIME = 1_700_000_000;
 const USER_A = "user-a";
 const USER_B = "user-b";
+const LEGACY_CLIENT = "550e8400-e29b-41d4-a716-446655440000";
 
 beforeEach(async () => {
   db = openChatDb(":memory:");
@@ -242,6 +243,20 @@ describe("insertChatQuery and insertChatResponse", () => {
     });
     expect(unfilteredList.total).toBe(2);
   });
+
+  it("allows detail reads when user_id matches any id in a read scope", async () => {
+    const { responseId: legacyId } = await seedSuccessExchange(
+      "Legacy question",
+      "Legacy answer",
+      { userId: LEGACY_CLIENT },
+    );
+    await seedSuccessExchange("Other legacy", "Other", { userId: USER_B });
+
+    expect(
+      await getChatExchange(db, legacyId, [USER_A, LEGACY_CLIENT]),
+    ).not.toBeNull();
+    expect(await getChatExchange(db, legacyId, [USER_A])).toBeNull();
+  });
 });
 
 describe("getAnalyticsSummary", () => {
@@ -322,5 +337,43 @@ describe("listChatExchanges", () => {
 
     expect(result.total).toBe(1);
     expect(result.items[0]?.queryContent).toBe("In range");
+  });
+
+  it("lists exchanges for multiple user ids without cross-user leakage", async () => {
+    await seedSuccessExchange("Session question", "Session answer", {
+      userId: USER_A,
+    });
+    await seedSuccessExchange("Legacy question", "Legacy answer", {
+      userId: LEGACY_CLIENT,
+    });
+    await seedSuccessExchange("Other user", "Other answer", {
+      userId: USER_B,
+    });
+
+    const sessionOnly = await listChatExchanges(db, {
+      userId: USER_A,
+      limit: 50,
+      offset: 0,
+    });
+    expect(sessionOnly.total).toBe(1);
+    expect(sessionOnly.items[0]?.queryContent).toBe("Session question");
+
+    const legacyOnly = await listChatExchanges(db, {
+      userId: LEGACY_CLIENT,
+      limit: 50,
+      offset: 0,
+    });
+    expect(legacyOnly.total).toBe(1);
+
+    const combined = await listChatExchanges(db, {
+      userIds: [USER_A, LEGACY_CLIENT],
+      limit: 50,
+      offset: 0,
+    });
+    expect(combined.total).toBe(2);
+    expect(combined.items.map((item) => item.queryContent).sort()).toEqual([
+      "Legacy question",
+      "Session question",
+    ]);
   });
 });

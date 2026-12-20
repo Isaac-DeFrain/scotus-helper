@@ -56,6 +56,9 @@ export type AnalyticsSummary = {
 export type ListExchangesResult = {
   items: ExchangeSummary[];
   total: number;
+  /** Pre-auth browser history when `clientUserId` was supplied and differs from the session. */
+  legacyItems?: ExchangeSummary[];
+  legacyTotal?: number;
 };
 
 /**
