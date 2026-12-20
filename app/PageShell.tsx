@@ -38,12 +38,6 @@ export function PageShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const itemRefs = useHistoryItemRefs();
   const pathname = usePathname();
-  const router = useRouter();
-
-  // Lifted from ChatPage so keyboard nav can defer while the user is typing.
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [inputValue, setInputValue] = useState("");
-  const [isInputFocused, setIsInputFocused] = useState(false);
 
   useEffect(() => {
     setSidebarOpen(window.matchMedia(SIDEBAR_DESKTOP_MQ).matches);
@@ -55,16 +49,7 @@ export function PageShell() {
     [pathname],
   );
 
-  useHistoryKeyboardNav({
-    items: historyItems,
-    selectedExchangeId: activeExchangeId,
-    onSelect: (id) => {
-      router.push(`/history/${id}`);
-    },
-    isBlocked: isStreaming || (isInputFocused && inputValue.trim().length > 0),
-  });
-
-  // Scroll the sidebar so the active item stays visible after keyboard nav.
+  // Scroll the sidebar so the active row stays visible when the route changes.
   useHistorySidebarScroll(activeExchangeId, itemRefs);
 
   return (
@@ -90,12 +75,7 @@ export function PageShell() {
       />
 
       <div className={styles.container}>
-        <ChatPage
-          onChatComplete={refreshHistory}
-          onStreamingChange={setIsStreaming}
-          onInputValueChange={setInputValue}
-          onInputFocusChange={setIsInputFocused}
-        />
+        <ChatPage onChatComplete={refreshHistory} />
         <FooterBar />
       </div>
     </div>

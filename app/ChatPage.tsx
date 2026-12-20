@@ -33,9 +33,6 @@ export type ChatMessage = {
 
 type ChatPageProps = {
   onChatComplete?: () => void;
-  onStreamingChange?: (isStreaming: boolean) => void;
-  onInputValueChange?: (value: string) => void;
-  onInputFocusChange?: (focused: boolean) => void;
 };
 
 function appendErrorMessage(
@@ -53,12 +50,7 @@ function appendErrorMessage(
   ]);
 }
 
-export function ChatPage({
-  onChatComplete,
-  onStreamingChange,
-  onInputValueChange,
-  onInputFocusChange,
-}: ChatPageProps) {
+export function ChatPage({ onChatComplete }: ChatPageProps) {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -68,14 +60,6 @@ export function ChatPage({
   useEffect(() => {
     inputRef.current?.focus({ preventScroll: true });
   }, []);
-
-  useEffect(() => {
-    onStreamingChange?.(isStreaming);
-  }, [isStreaming, onStreamingChange]);
-
-  useEffect(() => {
-    onInputValueChange?.(input);
-  }, [input, onInputValueChange]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -303,8 +287,6 @@ export function ChatPage({
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onFocus={() => onInputFocusChange?.(true)}
-            onBlur={() => onInputFocusChange?.(false)}
             placeholder="Ask a question about SCOTUS opinions..."
             className={styles.input}
             disabled={isStreaming}

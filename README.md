@@ -79,7 +79,9 @@ flowchart LR
     Hist -->|"GET .../queries/[id]/trace"| LS_API["LangSmith proxy"]
 ```
 
-The chat page shows a collapsible **History** panel on the left (overlay drawer on narrow screens) with truncated previews and time/cost stats. Click an item to open `/history/:id`, which shows the full question, answer, per-step timing/cost and stored step outputs (each LLM step links to its LangSmith run when tracing is enabled). Use **Ctrl+↑** / **Ctrl+↓** to move between exchanges in the history list.
+The chat page shows a collapsible **History** panel on the left (overlay drawer on narrow screens) with truncated previews and time/cost stats. Click an item to open `/history/:id`, which shows the full question, answer, per-step timing/cost and stored step outputs (each LLM step links to its LangSmith run when tracing is enabled).
+
+| Endpoint | Description |
 
 | Endpoint                                | Description                                                                              |
 | --------------------------------------- | ---------------------------------------------------------------------------------------- |

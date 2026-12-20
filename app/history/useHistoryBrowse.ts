@@ -8,11 +8,19 @@ import type { AnalyticsSummary, ExchangeSummary } from "@/src/chat/analytics";
 /** Loads sidebar history for the signed-in user (session cookie). */
 export function useHistoryBrowse() {
   const [historyItems, setHistoryItems] = useState<ExchangeSummary[]>([]);
+  const [legacyHistoryItems, setLegacyHistoryItems] = useState<
+    ExchangeSummary[]
+  >([]);
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
 
   const onHistoryLoaded = useCallback(
-    (data: { items: ExchangeSummary[]; summary: AnalyticsSummary }) => {
+    (data: {
+      items: ExchangeSummary[];
+      legacyItems: ExchangeSummary[];
+      summary: AnalyticsSummary;
+    }) => {
       setHistoryItems(data.items);
+      setLegacyHistoryItems(data.legacyItems);
       setSummary(data.summary);
     },
     [],
@@ -26,6 +34,7 @@ export function useHistoryBrowse() {
 
   return {
     historyItems,
+    legacyHistoryItems,
     summary,
     refreshHistory,
   };
