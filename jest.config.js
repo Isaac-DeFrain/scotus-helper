@@ -5,7 +5,9 @@ const jestConfig = {
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/$1",
   },
-  transformIgnorePatterns: ["/node_modules/(?!css-what/)"],
+  transformIgnorePatterns: [
+    "/node_modules/(?!css-what/|parse5/|entities/)",
+  ],
   transform: {
     "^.+\\.tsx?$": [
       "ts-jest",
@@ -18,7 +20,7 @@ const jestConfig = {
         },
       },
     ],
-    "/node_modules/css-what/.+\\.js$": [
+    "/node_modules/(css-what|parse5)/.+\\.js$": [
       "ts-jest",
       {
         tsconfig: {
