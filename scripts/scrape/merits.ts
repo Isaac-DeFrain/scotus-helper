@@ -1,7 +1,5 @@
-import * as cheerio from "cheerio";
-
 import { type OpinionMetaData } from "@/src/opinion";
-import { buildPdfUrl } from "./utils";
+import { buildPdfUrl, parseDate, parseTableRows } from "./utils";
 
 const MERITS_NUM_COLS = 6;
 
@@ -13,38 +11,34 @@ export function parseMeritsListingPage(
   html: string,
   term: number,
 ): OpinionMetaData[] {
-  const $ = cheerio.load(html);
   const opinions: OpinionMetaData[] = [];
 
-  $("table tr").each((_i, row) => {
-    const cells = $(row).find("td");
-    if (cells.length !== MERITS_NUM_COLS) return;
+  for (const cells of parseTableRows(html)) {
+    if (cells.length !== MERITS_NUM_COLS) continue;
+    const [numberCell, dateCell, docketCell, nameCell, justiceCell, citeCell] =
+      cells;
 
-    const opinionNumber = parseInt($(cells[0]).text().trim(), 10);
-    if (isNaN(opinionNumber)) return;
+    const opinionNumber = parseInt(numberCell.text, 10);
+    if (isNaN(opinionNumber)) continue;
 
-    const date = $(cells[1]).text().trim();
-    const docket = $(cells[2]).text().trim();
-    const nameCell = $(cells[3]);
-    const caseName = nameCell.find("a").first().text().trim();
-    const relativeUrl = nameCell.find("a").first().attr("href") ?? "";
-    const justice = $(cells[4]).text().trim();
-    const citation = $(cells[5]).text().trim();
+    const docket = docketCell.text;
+    const caseName = nameCell.linkText;
+    const relativeUrl = nameCell.href;
 
-    if (!caseName || !relativeUrl || !docket) return;
+    if (!caseName || !relativeUrl || !docket) continue;
 
     opinions.push({
       opinionNumber,
       opinionType: "merits",
       termYear: 2000 + term,
-      date: new Date(date).getTime() / 1000,
+      date: parseDate(dateCell.text),
       docket,
       caseName,
-      justice,
-      citation,
+      justice: justiceCell.text,
+      citation: citeCell.text,
       pdfUrl: buildPdfUrl(relativeUrl),
     });
-  });
+  }
 
   return opinions;
 }

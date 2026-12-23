@@ -1,6 +1,6 @@
 import { BASE_URL } from "@/src/constants";
-
 import { parseMeritsListingPage } from "./merits";
+import { parseDate } from "./utils";
 
 const TERM = 24;
 
@@ -44,7 +44,7 @@ describe("parseMeritsListingPage", () => {
       opinionNumber: 42,
       opinionType: "merits",
       termYear: 2024,
-      date: new Date("Jun 15, 2024").getTime() / 1000,
+      date: parseDate("Jun 15, 2024"),
       docket: "22-1234",
       caseName: "Foo v. Bar",
       justice: "Roberts",

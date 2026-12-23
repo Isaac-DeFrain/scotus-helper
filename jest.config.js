@@ -6,7 +6,7 @@ const jestConfig = {
     "^@/(.*)$": "<rootDir>/$1",
   },
   transformIgnorePatterns: [
-    "/node_modules/(?!css-what/|parse5/|entities/)",
+    "/node_modules/(?!htmlparser2/|domutils/|domhandler/|dom-serializer/|domelementtype/|entities/)",
   ],
   transform: {
     "^.+\\.tsx?$": [
@@ -20,16 +20,17 @@ const jestConfig = {
         },
       },
     ],
-    "/node_modules/(css-what|parse5)/.+\\.js$": [
-      "ts-jest",
-      {
-        tsconfig: {
-          allowJs: true,
-          module: "commonjs",
-          moduleResolution: "node",
+    "/node_modules/(htmlparser2|domutils|domhandler|dom-serializer|domelementtype|entities)/.+\\.js$":
+      [
+        "ts-jest",
+        {
+          tsconfig: {
+            allowJs: true,
+            module: "commonjs",
+            moduleResolution: "node",
+          },
         },
-      },
-    ],
+      ],
   },
 };
 

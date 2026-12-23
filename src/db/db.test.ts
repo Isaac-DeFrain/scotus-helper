@@ -1,12 +1,14 @@
 import { openDb, queryOpinions, AppDatabase, OpinionTextRow } from "./db";
 import { Kysely } from "kysely";
 
+import { parseDate } from "@/scripts/scrape/utils";
+
 const MERITS_OPINIONS = [
   {
     opinion_number: 1,
     opinion_type: "merits" as const,
     term_year: 2024,
-    date: new Date("2024-06-15").getTime() / 1000,
+    date: parseDate("2024-06-15"),
     docket: "22-1234",
     case_name: "Roe v. Wade",
     justice: "Roberts",
@@ -18,7 +20,7 @@ const MERITS_OPINIONS = [
     opinion_number: 2,
     opinion_type: "merits" as const,
     term_year: 2023,
-    date: new Date("2024-05-01").getTime() / 1000,
+    date: parseDate("2024-05-01"),
     docket: "22-5678",
     case_name: "Marbury v. Madison",
     justice: "Thomas",
@@ -33,7 +35,7 @@ const ORDERS_OPINIONS = [
     opinion_number: null,
     opinion_type: "orders" as const,
     term_year: 2022,
-    date: new Date("2023-10-03").getTime() / 1000,
+    date: parseDate("2023-10-03"),
     docket: "21-9999",
     case_name: "Smith v. Jones",
     justice: "Kagan",

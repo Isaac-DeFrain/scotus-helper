@@ -1,6 +1,6 @@
 import { BASE_URL } from "@/src/constants";
-
 import { parseOrdersListingPage } from "./orders";
+import { parseDate } from "./utils";
 
 const TERM = 24;
 
@@ -39,7 +39,7 @@ describe("parseOrdersListingPage", () => {
     expect(opinions[0]).toEqual({
       opinionType: "orders",
       termYear: 2024,
-      date: new Date("Jun 15, 2024").getTime() / 1000,
+      date: parseDate("Jun 15, 2024"),
       docket: "22-1234",
       caseName: "Foo v. Bar",
       justice: "Roberts",

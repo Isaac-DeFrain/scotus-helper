@@ -342,7 +342,7 @@ Storing traces during chat needs `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY
 
 - **Auth**: Auth.js / NextAuth v5 (GitHub, Google, email/password)
 - **Web framework**: Next.js 15 (React 19, App Router)
-- **Scraping**: axios + cheerio
+- **Scraping**: axios + htmlparser2/domutils
 - **PDF extraction**: pdf-parse
 - **Database**: SQLite via better-sqlite3 + Kysely — `opinions.db` (corpus) and `chat.db` (history / analytics / credential users)
 - **Embeddings**: OpenAI `text-embedding-3-small`

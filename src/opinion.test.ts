@@ -1,9 +1,10 @@
 import { buildFilename, type OpinionMetaData } from "./opinion";
+import { parseDate } from "@/scripts/scrape/utils";
 
 const BASE: OpinionMetaData = {
   opinionType: "merits",
   termYear: 2023,
-  date: new Date("2024-06-15").getTime() / 1000,
+  date: parseDate("2024-06-15"),
   docket: "22-1234",
   caseName: "Foo v. Bar",
   justice: "Roberts",

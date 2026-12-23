@@ -46,6 +46,7 @@ import {
 } from "@/src/constants";
 import { delay } from "@/src/utils";
 import { OpinionChunk, toOpinionChunk } from "@/src/opinion";
+import { parseDate } from "./scrape/utils";
 
 dotenv.config();
 
@@ -196,7 +197,7 @@ async function ensureChunksEmbedded(
       date: row.date,
       justice: row.justice,
       term_year: row.term_year,
-      created_at: new Date().getTime() / 1000,
+      created_at: parseDate(new Date()),
     }));
 
     // Batch insert into SQLite to avoid hitting the limit on the number of parameters.
